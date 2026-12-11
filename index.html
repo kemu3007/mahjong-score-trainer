@@ -67,6 +67,7 @@
         <div class="toolbar-status">
           <span id="active-filter-summary">すべての問題</span>
           <button class="filter-button" id="open-filters" type="button">出題条件</button>
+          <a class="credit-link" href="https://mj-king.net/sozai/" target="_blank" rel="noopener">牌素材：麻雀王国</a>
           <button class="text-button" id="reset-stats" type="button">記録をリセット</button>
         </div>
       </div>
@@ -148,21 +149,71 @@
       <button class="icon-button" id="close-table" type="button" aria-label="早見表を閉じる">×</button>
     </div>
     <div id="hint-content">
-      <div class="table-tabs" role="tablist" aria-label="点数表の種類">
-        <button class="table-tab" type="button" role="tab" data-table="child-ron" aria-selected="true">子・ロン</button>
-        <button class="table-tab" type="button" role="tab" data-table="parent-ron" aria-selected="false">親・ロン</button>
-        <button class="table-tab" type="button" role="tab" data-table="child-tsumo" aria-selected="false">子・ツモ</button>
-        <button class="table-tab" type="button" role="tab" data-table="parent-tsumo" aria-selected="false">親・ツモ</button>
+      <div class="reference-tabs" role="tablist" aria-label="早見表の種類">
+        <button class="reference-tab" type="button" role="tab" data-reference="score" aria-selected="true">点数早見表</button>
+        <button class="reference-tab" type="button" role="tab" data-reference="fu" aria-selected="false">符の数え方</button>
       </div>
-      <p class="table-description" id="table-description">子のロンあがり。単位は点です。</p>
-      <div class="table-scroll" tabindex="0" aria-label="点数表。横にスクロールできます。">
-        <table id="score-table-grid">
-          <caption class="sr-only" id="score-table-caption">翻と符ごとの点数表</caption>
-          <thead id="score-table-head"></thead>
-          <tbody id="score-table-body"></tbody>
-        </table>
+
+      <div id="score-reference" role="tabpanel">
+        <div class="table-tabs" role="tablist" aria-label="点数表の種類">
+          <button class="table-tab" type="button" role="tab" data-table="child-ron" aria-selected="true">子・ロン</button>
+          <button class="table-tab" type="button" role="tab" data-table="parent-ron" aria-selected="false">親・ロン</button>
+          <button class="table-tab" type="button" role="tab" data-table="child-tsumo" aria-selected="false">子・ツモ</button>
+          <button class="table-tab" type="button" role="tab" data-table="parent-tsumo" aria-selected="false">親・ツモ</button>
+        </div>
+        <p class="table-description" id="table-description">子のロンあがり。単位は点です。</p>
+        <div class="table-scroll" tabindex="0" aria-label="点数表。横にスクロールできます。">
+          <table id="score-table-grid">
+            <caption class="sr-only" id="score-table-caption">翻と符ごとの点数表</caption>
+            <thead id="score-table-head"></thead>
+            <tbody id="score-table-body"></tbody>
+          </table>
+        </div>
+        <p class="table-note" id="table-note">表は左右にスクロールできます。子のツモは「子 / 親」の順です。</p>
       </div>
-      <p class="table-note" id="table-note">表は左右にスクロールできます。子のツモは「子 / 親」の順です。</p>
+
+      <div id="fu-reference" class="fu-reference" role="tabpanel" hidden>
+        <p class="fu-lead">副底20符から始め、面子・雀頭・待ち・和了り方の符を足して、最後に10符単位へ切り上げます。</p>
+
+        <div class="fu-table-wrap">
+          <table class="fu-table">
+            <caption>基本の符</caption>
+            <tbody>
+              <tr><th scope="row">副底</th><td>すべての和了</td><td><strong>20符</strong></td></tr>
+              <tr><th scope="row">門前ロン</th><td>鳴いていないロン和了</td><td><strong>+10符</strong></td></tr>
+              <tr><th scope="row">ツモ</th><td>ツモ和了（平和を除く）</td><td><strong>+2符</strong></td></tr>
+              <tr><th scope="row">待ち</th><td>嵌張・辺張・単騎</td><td><strong>+2符</strong></td></tr>
+              <tr><th scope="row">雀頭</th><td>三元牌・場風・自風</td><td><strong>+2符</strong></td></tr>
+              <tr><th scope="row">雀頭</th><td>連風牌</td><td><strong>+4符</strong></td></tr>
+            </tbody>
+          </table>
+
+          <table class="fu-table">
+            <caption>面子・槓子の符</caption>
+            <thead>
+              <tr><th scope="col">面子</th><th scope="col">中張牌<br>2〜8</th><th scope="col">么九牌<br>1・9・字牌</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">順子</th><td>0符</td><td>0符</td></tr>
+              <tr><th scope="row">明刻</th><td>2符</td><td>4符</td></tr>
+              <tr><th scope="row">暗刻</th><td>4符</td><td>8符</td></tr>
+              <tr><th scope="row">明槓</th><td>8符</td><td>16符</td></tr>
+              <tr><th scope="row">暗槓</th><td>16符</td><td>32符</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="fu-notes">
+          <h3>例外と計算例</h3>
+          <ul>
+            <li><strong>平和ツモ</strong>：20符固定。ツモの2符は付きません。</li>
+            <li><strong>七対子</strong>：25符固定。10符単位への切り上げはしません。</li>
+            <li><strong>門前ロン</strong>：最低30符。鳴いた手で符が付かないロンも30符にします。</li>
+            <li><strong>切り上げ</strong>：22符→30符、32符→40符のように、10符単位へ切り上げます。</li>
+            <li><strong>連風牌</strong>：このアプリでは+4符で計算します。ルールによって異なります。</li>
+          </ul>
+        </div>
+      </div>
     </div>
   </dialog>
 

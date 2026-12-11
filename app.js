@@ -41,9 +41,11 @@
   const state = {
     mode: handBank.length ? "hand" : "hanfu",
     current: handBank[0] || hanfuBank[0],
+    honba: 0,
     answered: false,
     revealed: false,
     tableKey: "child-ron",
+    reference: "score",
     bankPage: 0,
     stats: loadStats()
   };
@@ -104,6 +106,8 @@
     tableDescription: document.getElementById("table-description"),
     tableCaption: document.getElementById("score-table-caption"),
     tableNote: document.getElementById("table-note"),
+    scoreReference: document.getElementById("score-reference"),
+    fuReference: document.getElementById("fu-reference"),
     yakuDialog: document.getElementById("yaku-dialog"),
     yakuList: document.getElementById("yaku-list"),
     yakuSearch: document.getElementById("yaku-search"),
@@ -166,6 +170,13 @@
 
   function randomChoice(items) {
     return items[Math.floor(Math.random() * items.length)];
+  }
+
+  function randomHonba() {
+    const roll = Math.random();
+    if (roll < 0.4) return 0;
+    if (roll < 0.7) return 1;
+    return 2;
   }
 
   function yakuName(key) {
@@ -298,6 +309,7 @@
     }
 
     state.current = next;
+    state.honba = randomHonba();
     state.bankPage = 0;
     renderQuestion(true);
   }
@@ -337,6 +349,7 @@
     if (question.isHaitei) context.push(makeContextBadge("海底", "special"));
     if (question.isHoutei) context.push(makeContextBadge("河底", "special"));
     if (question.pairId) context.push(makeContextBadge("ロン/ツモ比較", "special"));
+    if (state.honba > 0) context.push(makeContextBadge(`${state.honba}本場`, "special"));
     elements.handContext.replaceChildren(...context);
 
     const melds = question.melds.map((meld) => {
@@ -398,15 +411,16 @@
     elements.handQuestion.hidden = state.mode !== "hand";
     elements.hanfuQuestion.hidden = state.mode !== "hanfu";
 
+    const honbaText = state.honba > 0 ? `（${state.honba}本場）` : "";
     if (state.mode === "hand") {
       elements.questionNumber.textContent = `牌姿 ${String(question.number).padStart(4, "0")}`;
       elements.questionTotal.textContent = `全${handBank.length}問`;
-      elements.questionPrompt.textContent = "この牌姿の点数は？";
+      elements.questionPrompt.textContent = `この牌姿の点数は？${honbaText}`;
       renderHandQuestion(question);
     } else {
       elements.questionNumber.textContent = `Q.${String(question.number).padStart(3, "0")}`;
       elements.questionTotal.textContent = `全${hanfuBank.length}問`;
-      elements.questionPrompt.textContent = "このあがり、何点？";
+      elements.questionPrompt.textContent = `このあがり、何点？${honbaText}`;
       elements.questionHan.textContent = `${question.han}翻`;
       elements.questionFu.textContent = `${question.fu}符`;
       elements.conditionPlayer.textContent = scoring.PLAYERS[question.player];
@@ -458,8 +472,8 @@
     const total = document.createElement("p");
     total.className = "yaku-total";
     total.textContent = question.fu > 0
-      ? `${formatHanLabel(question.han)} ${question.fu}符`
-      : formatHanLabel(question.han);
+      ? `${formatHanLabel(question.han)} ${question.fu}符${state.honba ? ` / ${state.honba}本場` : ""}`
+      : `${formatHanLabel(question.han)}${state.honba ? ` / ${state.honba}本場` : ""}`;
     const chips = document.createElement("div");
     chips.className = "yaku-chips";
     question.yaku.forEach((item) => {
@@ -474,7 +488,7 @@
       const pair = handBank.filter((item) => item.pairId === question.pairId);
       if (pair.length === 2) {
         const descriptions = pair.map((item) => {
-          const result = scoring.calculateScore(item);
+          const result = scoring.calculateScore({ ...item, honba: state.honba });
           return `${item.method === "tsumo" ? "ツモ" : "ロン"} ${result.display}`;
         });
         const comparison = document.createElement("p");
@@ -527,7 +541,8 @@
     }
 
     const question = state.current;
-    const parsed = scoring.parseAnswer(elements.answerInput.value, question);
+    const questionWithHonba = { ...question, honba: state.honba };
+    const parsed = scoring.parseAnswer(elements.answerInput.value, questionWithHonba);
 
     elements.inputError.hidden = true;
     elements.answerInput.removeAttribute("aria-invalid");
@@ -537,7 +552,7 @@
       return;
     }
 
-    const result = scoring.calculateScore(question);
+    const result = scoring.calculateScore({ ...question, honba: state.honba });
     state.answered = true;
     state.stats.attempts += 1;
 
@@ -572,8 +587,18 @@
     renderFeedback(
       "revealed",
       state.current,
-      scoring.calculateScore(state.current)
+      scoring.calculateScore({ ...state.current, honba: state.honba })
     );
+  }
+
+  function setReference(key) {
+    state.reference = key;
+    document.querySelectorAll(".reference-tab").forEach((tab) => {
+      tab.setAttribute("aria-selected", String(tab.dataset.reference === key));
+      tab.tabIndex = tab.dataset.reference === key ? 0 : -1;
+    });
+    elements.scoreReference.hidden = key !== "score";
+    elements.fuReference.hidden = key !== "fu";
   }
 
   function setScoreTable(key) {
@@ -604,6 +629,7 @@
         ? "表は左右にスクロールできます。子のツモは「子 / 親」の順です。"
         : "表は左右にスクロールできます。「オール」は全員がその点を支払う表記です。"
       : "表は左右にスクロールできます。同じ条件の表では、該当する翻・符を色で表示します。";
+    elements.tableNote.textContent += " 早見表は0本場の点数です。";
 
     const headerRow = document.createElement("tr");
     const corner = document.createElement("th");
@@ -793,6 +819,7 @@
     updateModeTabs();
     const candidates = getFilteredQuestions();
     state.current = candidates.length ? randomChoice(candidates) : activeBank()[0];
+    state.honba = randomHonba();
     renderQuestion(true);
   }
 
@@ -808,6 +835,7 @@
     elements.filterYaku.value = key;
     elements.filterPairs.checked = false;
     state.current = randomChoice(candidates);
+    state.honba = randomHonba();
     state.bankPage = 0;
     updateModeTabs();
     renderQuestion(true);
@@ -872,10 +900,23 @@
   });
 
   elements.openTable.addEventListener("click", () => {
+    setReference(state.reference);
     setScoreTable(`${state.current.player}-${state.current.method}`);
     openDialog(elements.tableDialog);
   });
   elements.closeTable.addEventListener("click", () => closeDialog(elements.tableDialog));
+
+  document.querySelectorAll(".reference-tab").forEach((tab, index, tabs) => {
+    tab.addEventListener("click", () => setReference(tab.dataset.reference));
+    tab.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const direction = event.key === "ArrowRight" ? 1 : -1;
+      const nextTab = tabs[(index + direction + tabs.length) % tabs.length];
+      setReference(nextTab.dataset.reference);
+      nextTab.focus();
+    });
+  });
 
   elements.openYaku.addEventListener("click", () => {
     renderYakuList();
@@ -934,6 +975,7 @@
     const selected = activeBank().find((question) => question.id === button.dataset.questionId);
     if (!selected) return;
     state.current = selected;
+    state.honba = randomHonba();
     renderQuestion(false);
     closeDialog(elements.bankDialog);
     elements.answerInput.focus({ preventScroll: true });
@@ -948,5 +990,6 @@
   populateYakuFilter();
   renderStats();
   updateModeTabs();
+  state.honba = randomHonba();
   renderQuestion(false);
 })();

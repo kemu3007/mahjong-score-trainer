@@ -28,12 +28,11 @@
     return Math.ceil(value / 100) * 100;
   }
 
-  function validateCondition(han, fu, player, method) {
+  function validateCondition(han, fu, player, method, honba) {
     if (!Number.isInteger(han) || han < 1 || han > 104) {
       throw new RangeError("翻は1〜104の整数で指定してください。");
     }
-    if (!FU_VALUES.includes(fu)) {
-      if (fu === 0 && han >= 13) return;
+    if (!FU_VALUES.includes(fu) && !(fu === 0 && han >= 13)) {
       throw new RangeError("符は20、25、30、40、50、60、70、80、90、100、110のいずれかです。役満では0符も使えます。");
     }
     if (!Object.hasOwn(PLAYERS, player)) {
@@ -41,6 +40,9 @@
     }
     if (!Object.hasOwn(METHODS, method)) {
       throw new RangeError("ロンかツモかを指定してください。");
+    }
+    if (!Number.isInteger(honba) || honba < 0) {
+      throw new RangeError("本場は0以上の整数で指定してください。");
     }
   }
 
@@ -74,14 +76,14 @@
   }
 
   function calculateScore(question) {
-    const { han, fu, player, method } = question;
-    validateCondition(han, fu, player, method);
+    const { han, fu, player, method, honba = 0 } = question;
+    validateCondition(han, fu, player, method, honba);
 
     const { base, limit } = getBaseInfo(han, fu);
-    const common = { han, fu, player, method, base, limit };
+    const common = { han, fu, player, method, honba, base, limit };
 
     if (method === "ron") {
-      const total = roundToHundred(base * (player === "parent" ? 6 : 4));
+      const total = roundToHundred(base * (player === "parent" ? 6 : 4)) + 300 * honba;
       return {
         ...common,
         kind: "ron",
@@ -93,7 +95,7 @@
     }
 
     if (player === "parent") {
-      const all = roundToHundred(base * 2);
+      const all = roundToHundred(base * 2) + 100 * honba;
       return {
         ...common,
         kind: "parentTsumo",
@@ -104,8 +106,8 @@
       };
     }
 
-    const fromChild = roundToHundred(base);
-    const fromParent = roundToHundred(base * 2);
+    const fromChild = roundToHundred(base) + 100 * honba;
+    const fromParent = roundToHundred(base * 2) + 100 * honba;
     return {
       ...common,
       kind: "childTsumo",
@@ -152,42 +154,64 @@
   }
 
   function getCalculationSteps(question, result = calculateScore(question)) {
-    const { han, fu, player, method, base, limit } = result;
+    const { han, fu, player, method, base, limit, honba = 0 } = result;
     const steps = [];
 
     if (limit) {
       steps.push(`${limit}なので、基本点は${formatNumber(base)}点です。`);
       if (method === "ron") {
-        steps.push(`${PLAYERS[player]}のロン：${formatNumber(result.total)}点`);
+        const basePayment = result.total - 300 * honba;
+        steps.push(`${PLAYERS[player]}のロン：${formatNumber(basePayment)}点`);
       } else if (player === "parent") {
-        steps.push(`親のツモ：${formatNumber(result.payments[0])}点オール`);
+        const basePayment = result.payments[0] - 100 * honba;
+        steps.push(`親のツモ：${formatNumber(basePayment)}点オール`);
       } else {
-        const [fromChild, fromParent] = result.payments;
+        const [fromChild, fromParent] = result.payments.map(
+          (payment) => payment - 100 * honba
+        );
         steps.push(`子の支払い：${formatNumber(fromChild)}点`);
         steps.push(`親の支払い：${formatNumber(fromParent)}点`);
       }
-      return steps;
+    } else {
+      steps.push(`基本点：${fu}符 × 2^(${han}翻 + 2) = ${formatNumber(base)}点`);
+
+      if (method === "ron") {
+        const multiplier = player === "parent" ? 6 : 4;
+        const raw = base * multiplier;
+        const basePayment = result.total - 300 * honba;
+        steps.push(
+          `${PLAYERS[player]}のロン：${formatNumber(base)} × ${multiplier} = ${formatNumber(raw)}`
+        );
+        steps.push(`100点未満を切り上げて、${formatNumber(basePayment)}点です。`);
+      } else if (player === "parent") {
+        const raw = base * 2;
+        const basePayment = result.payments[0] - 100 * honba;
+        steps.push(`親のツモ：${formatNumber(base)} × 2 = ${formatNumber(raw)}`);
+        steps.push(`100点未満を切り上げて、${formatNumber(basePayment)}点オールです。`);
+      } else {
+        const [fromChild, fromParent] = result.payments.map(
+          (payment) => payment - 100 * honba
+        );
+        steps.push(`子の支払い：${formatNumber(base)} → ${formatNumber(fromChild)}点`);
+        steps.push(
+          `親の支払い：${formatNumber(base)} × 2 = ${formatNumber(base * 2)} → ${formatNumber(fromParent)}点`
+        );
+      }
     }
 
-    steps.push(`基本点：${fu}符 × 2^(${han}翻 + 2) = ${formatNumber(base)}点`);
-
-    if (method === "ron") {
-      const multiplier = player === "parent" ? 6 : 4;
-      const raw = base * multiplier;
-      steps.push(
-        `${PLAYERS[player]}のロン：${formatNumber(base)} × ${multiplier} = ${formatNumber(raw)}`
-      );
-      steps.push(`100点未満を切り上げて、${formatNumber(result.total)}点です。`);
-    } else if (player === "parent") {
-      const raw = base * 2;
-      steps.push(`親のツモ：${formatNumber(base)} × 2 = ${formatNumber(raw)}`);
-      steps.push(`100点未満を切り上げて、${formatNumber(result.payments[0])}点オールです。`);
-    } else {
-      const [fromChild, fromParent] = result.payments;
-      steps.push(`子の支払い：${formatNumber(base)} → ${formatNumber(fromChild)}点`);
-      steps.push(
-        `親の支払い：${formatNumber(base)} × 2 = ${formatNumber(base * 2)} → ${formatNumber(fromParent)}点`
-      );
+    if (honba > 0) {
+      if (method === "ron") {
+        steps.push(`${honba}本場：${formatNumber(300 * honba)}点を加算します。`);
+        steps.push(`合計：${formatNumber(result.total)}点`);
+      } else if (player === "parent") {
+        steps.push(`${honba}本場：各支払いに${formatNumber(100 * honba)}点を加算します。`);
+        steps.push(`合計：${formatNumber(result.payments[0])}点オール`);
+      } else {
+        steps.push(`${honba}本場：各支払いに${formatNumber(100 * honba)}点を加算します。`);
+        steps.push(
+          `合計：${formatNumber(result.payments[0])}点 / ${formatNumber(result.payments[1])}点`
+        );
+      }
     }
 
     return steps;

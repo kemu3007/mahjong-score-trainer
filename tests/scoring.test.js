@@ -110,6 +110,45 @@ test("二倍以上の役満も翻数に応じて計算する", () => {
   assert.equal(getBaseInfo(65, 60).limit, "五倍役満");
 });
 
+test("本場はロンで300点、ツモで各支払い100点ずつ加算される", () => {
+  assert.equal(calculateScore({ han: 1, fu: 30, player: "child", method: "ron", honba: 0 }).total, 1000);
+  assert.equal(calculateScore({ han: 1, fu: 30, player: "child", method: "ron", honba: 1 }).total, 1300);
+  assert.equal(calculateScore({ han: 1, fu: 30, player: "child", method: "ron", honba: 2 }).total, 1600);
+
+  assert.equal(calculateScore({ han: 1, fu: 30, player: "parent", method: "ron", honba: 1 }).total, 1800);
+  assert.equal(calculateScore({ han: 1, fu: 30, player: "parent", method: "ron", honba: 2 }).total, 2100);
+
+  assert.deepEqual(
+    calculateScore({ han: 1, fu: 30, player: "child", method: "tsumo", honba: 1 }).payments,
+    [400, 600]
+  );
+  assert.deepEqual(
+    calculateScore({ han: 1, fu: 30, player: "child", method: "tsumo", honba: 2 }).payments,
+    [500, 700]
+  );
+  assert.deepEqual(
+    calculateScore({ han: 1, fu: 30, player: "parent", method: "tsumo", honba: 1 }).payments,
+    [600, 600, 600]
+  );
+  assert.deepEqual(
+    calculateScore({ han: 1, fu: 30, player: "parent", method: "tsumo", honba: 2 }).payments,
+    [700, 700, 700]
+  );
+});
+
+test("本場の計算過程には加算点と合計が出る", () => {
+  const ron = calculateScore({ han: 1, fu: 30, player: "child", method: "ron", honba: 2 });
+  const ronSteps = getCalculationSteps({ han: 1, fu: 30, player: "child", method: "ron", honba: 2 }, ron);
+  assert.ok(ronSteps.some((step) => step.includes("2本場")));
+  assert.ok(ronSteps.some((step) => step.includes("600点")));
+  assert.ok(ronSteps.some((step) => step.includes("1,600点")));
+
+  const tsumo = calculateScore({ han: 1, fu: 30, player: "child", method: "tsumo", honba: 1 });
+  const tsumoSteps = getCalculationSteps({ han: 1, fu: 30, player: "child", method: "tsumo", honba: 1 }, tsumo);
+  assert.ok(tsumoSteps.some((step) => step.includes("各支払い")));
+  assert.ok(tsumoSteps.some((step) => step.includes("400点 / 600点")));
+});
+
 test("子のツモは子と親の支払い、親のツモはオール", () => {
   assert.deepEqual(tsumo(1, 30), [300, 500]);
   assert.deepEqual(tsumo(2, 30), [500, 1000]);

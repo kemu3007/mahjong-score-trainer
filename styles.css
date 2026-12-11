@@ -318,6 +318,19 @@ select:focus-visible,
   color: #ffe2a4;
 }
 
+.credit-link {
+  color: #8eaaa0;
+  font-size: 9px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.credit-link:hover {
+  color: #ffe2a4;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .game-board {
   position: relative;
   min-width: 0;
@@ -433,40 +446,34 @@ select:focus-visible,
 
 .tile {
   position: relative;
-  width: clamp(39px, 4.45vw, 62px);
-  aspect-ratio: 3 / 4;
+  width: clamp(39px, 4.6vw, 66px);
+  aspect-ratio: 33 / 59;
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  border: 1px solid #d4cbb7;
-  border-radius: 7px;
-  background: linear-gradient(125deg, #fffef7 0%, #f8f3e8 58%, #e5dcc8 100%);
-  box-shadow:
-    inset 2px 2px 0 #ffffff,
-    inset -2px -3px 0 #d4cbb7,
-    0 4px 0 #a59a83,
-    0 8px 12px rgba(0, 0, 0, 0.25);
+  border: 0;
+  background: transparent;
+  filter: drop-shadow(0 4px 1px rgba(0, 0, 0, 0.28));
   color: #202722;
   line-height: 1;
   user-select: none;
 }
 
-.tile svg {
+.tile-image {
   width: 100%;
   height: 100%;
   display: block;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
 }
 
 .tile-winning {
   transform: translateY(-8px);
-  border-color: #f2cf79;
-  box-shadow:
-    inset 2px 2px 0 #ffffff,
-    inset -2px -3px 0 #d4cbb7,
-    0 4px 0 #9c7b36,
-    0 0 0 3px rgba(230, 189, 98, 0.45),
-    0 11px 17px rgba(0, 0, 0, 0.3);
+  filter:
+    drop-shadow(0 5px 1px rgba(0, 0, 0, 0.3))
+    drop-shadow(0 0 4px rgba(230, 189, 98, 0.95));
 }
 
 .tile-winning::after {
@@ -485,13 +492,8 @@ select:focus-visible,
 }
 
 .tile-small {
-  width: 31px;
-  border-radius: 5px;
-  box-shadow:
-    inset 1px 1px 0 #ffffff,
-    inset -1px -2px 0 #d4cbb7,
-    0 3px 0 #a59a83,
-    0 5px 8px rgba(0, 0, 0, 0.22);
+  width: 29px;
+  filter: drop-shadow(0 3px 1px rgba(0, 0, 0, 0.25));
 }
 
 .tile-small.tile-winning {
@@ -910,7 +912,8 @@ select:focus-visible,
   font-size: 11px;
 }
 
-.table-tabs {
+.table-tabs,
+.reference-tabs {
   margin-top: 15px;
   padding: 4px;
   display: grid;
@@ -920,7 +923,14 @@ select:focus-visible,
   background: #e3e5dd;
 }
 
-.table-tab {
+.reference-tabs {
+  grid-template-columns: repeat(2, 1fr);
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+
+.table-tab,
+.reference-tab {
   min-height: 36px;
   padding: 5px;
   border: 0;
@@ -931,7 +941,8 @@ select:focus-visible,
   font-weight: 800;
 }
 
-.table-tab[aria-selected="true"] {
+.table-tab[aria-selected="true"],
+.reference-tab[aria-selected="true"] {
   background: white;
   color: #173c31;
   box-shadow: 0 2px 6px rgba(30, 50, 42, 0.09);
@@ -1013,6 +1024,96 @@ select:focus-visible,
 #score-table-grid .invalid-cell {
   color: #adb5ae;
   text-align: center;
+}
+
+.fu-reference {
+  color: #294438;
+}
+
+.fu-lead {
+  margin: 0 0 14px;
+  color: #53675d;
+  font-size: 12px;
+}
+
+.fu-table-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.fu-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #d9ddd5;
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 11px;
+  text-align: left;
+}
+
+.fu-table caption {
+  padding: 0 0 7px;
+  color: #294438;
+  font-size: 12px;
+  font-weight: 900;
+  text-align: left;
+}
+
+.fu-table th,
+.fu-table td {
+  padding: 8px 9px;
+  border-bottom: 1px solid #e2e6de;
+}
+
+.fu-table thead th {
+  background: #e9ede6;
+  color: #52655b;
+  font-size: 10px;
+}
+
+.fu-table tbody th {
+  background: #f2f4ee;
+  color: #4d5f55;
+  font-weight: 800;
+}
+
+.fu-table tbody tr:last-child th,
+.fu-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.fu-table td strong {
+  color: #a14630;
+}
+
+.fu-notes {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 11px;
+  background: #e9ede6;
+}
+
+.fu-notes h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.fu-notes ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: #52655b;
+  font-size: 11px;
+}
+
+.fu-notes li + li {
+  margin-top: 4px;
+}
+
+@media (max-width: 620px) {
+  .fu-table-wrap {
+    grid-template-columns: 1fr;
+  }
 }
 
 .yaku-study-controls {
@@ -1333,6 +1434,10 @@ select:focus-visible,
 }
 
 @media (max-width: 560px) {
+  .credit-link {
+    display: none;
+  }
+
   .hud {
     gap: 8px;
   }
