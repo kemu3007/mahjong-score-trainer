@@ -26,6 +26,15 @@ if ! gh repo view "${owner}/${repo_name}" >/dev/null 2>&1; then
 fi
 
 if [[ -z "$issue_number" ]]; then
+  issue_number="$(gh issue list \
+    --repo "${owner}/${repo_name}" \
+    --state open \
+    --json number,title \
+    --jq '.[] | select(.title == "麻雀点数計算アプリを公開") | .number' \
+    | head -n 1)"
+fi
+
+if [[ -z "$issue_number" ]]; then
   issue_url="$(gh issue create \
     --repo "${owner}/${repo_name}" \
     --title "麻雀点数計算アプリを公開" \
@@ -52,9 +61,17 @@ if ! git diff --cached --quiet; then
 fi
 
 if git remote get-url origin >/dev/null 2>&1; then
-  git remote set-url origin "https://github.com/${owner}/${repo_name}.git"
+  if gh auth status 2>&1 | grep -q "Git operations protocol: ssh"; then
+    git remote set-url origin "git@github.com:${owner}/${repo_name}.git"
+  else
+    git remote set-url origin "https://github.com/${owner}/${repo_name}.git"
+  fi
 else
-  git remote add origin "https://github.com/${owner}/${repo_name}.git"
+  if gh auth status 2>&1 | grep -q "Git operations protocol: ssh"; then
+    git remote add origin "git@github.com:${owner}/${repo_name}.git"
+  else
+    git remote add origin "https://github.com/${owner}/${repo_name}.git"
+  fi
 fi
 
 git push -u origin "$branch"
