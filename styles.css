@@ -1118,3 +1118,382 @@ main {
     transition: none !important;
   }
 }
+
+/* 牌姿・役学習モード */
+.mode-switch {
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  border-bottom: 1px solid var(--line);
+  background: #f6f8f4;
+}
+
+.mode-tab {
+  min-height: 46px;
+  padding: 8px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.mode-tab[aria-selected="true"] {
+  border-bottom-color: var(--vermilion);
+  color: var(--forest);
+  background: white;
+}
+
+.hand-question {
+  min-width: 0;
+}
+
+.hand-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.context-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e8f0ed;
+  color: var(--forest);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.context-badge.win {
+  background: #f8ede7;
+  color: var(--vermilion-dark);
+}
+
+.context-badge.special {
+  background: #fff4d9;
+  color: #7b5a18;
+}
+
+.hand-melds {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hand-meld {
+  padding: 7px 8px 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f6f8f4;
+}
+
+.meld-label {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.hand-tiles {
+  margin-top: 15px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 5px;
+  min-height: 60px;
+}
+
+.tile-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.tile {
+  position: relative;
+  width: 42px;
+  height: 56px;
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #c8c2b4;
+  border-bottom: 3px solid #aaa393;
+  border-radius: 6px;
+  background: linear-gradient(145deg, #fffef9, #eee9dc);
+  box-shadow: 0 2px 3px rgba(42, 46, 39, 0.12);
+  color: #2d3631;
+  line-height: 1.05;
+  user-select: none;
+}
+
+.tile-rank {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.tile-suit {
+  margin-top: 3px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.tile-man {
+  color: #ad3d30;
+}
+
+.tile-pin {
+  color: #24637f;
+}
+
+.tile-sou {
+  color: #28704a;
+}
+
+.tile-honor {
+  color: #323a35;
+}
+
+.tile-winning {
+  border-color: var(--vermilion);
+  box-shadow: 0 0 0 2px rgba(217, 84, 61, 0.22), 0 4px 7px rgba(42, 46, 39, 0.16);
+  transform: translateY(-4px);
+}
+
+.tile-winning::after {
+  content: "和了";
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--vermilion);
+  color: white;
+  font-size: 8px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.tile-small {
+  width: 29px;
+  height: 39px;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+
+.tile-small .tile-rank {
+  font-size: 15px;
+}
+
+.tile-small .tile-suit {
+  margin-top: 2px;
+  font-size: 7px;
+}
+
+.tile-small.tile-winning::after {
+  display: none;
+}
+
+.dora-area {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.dora-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.yaku-summary {
+  margin-top: 15px;
+  padding-top: 13px;
+  border-top: 1px solid rgba(60, 80, 70, 0.12);
+}
+
+.yaku-total {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.yaku-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.yaku-chip {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--forest);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.yaku-study-header h2 {
+  margin: 0;
+  font-size: 25px;
+}
+
+.yaku-study-header > p {
+  margin: 6px 0 15px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.yaku-study-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px;
+  gap: 9px;
+}
+
+.yaku-study-controls input,
+.yaku-study-controls select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.yaku-list {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.yaku-card {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fafbf8;
+}
+
+.yaku-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.yaku-card h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.yaku-han {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e8f0ed;
+  color: var(--forest);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.yaku-reading {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
+.yaku-condition {
+  margin: 9px 0;
+  color: #4e5d56;
+  font-size: 11px;
+}
+
+.yaku-example {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+
+.yaku-example .tile-row {
+  gap: 3px;
+}
+
+.yaku-example .text-button {
+  margin-top: 9px;
+  font-size: 10px;
+}
+
+.yaku-example-empty {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.bank-yaku {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.35;
+}
+
+@media (max-width: 720px) {
+  .mode-switch {
+    padding: 0 10px;
+  }
+
+  .mode-tab {
+    min-height: 42px;
+    padding-inline: 3px;
+    font-size: 10px;
+  }
+
+  .hand-tiles {
+    gap: 4px;
+  }
+
+  .tile {
+    width: 34px;
+    height: 46px;
+  }
+
+  .tile-rank {
+    font-size: 18px;
+  }
+
+  .tile-suit {
+    font-size: 8px;
+  }
+
+  .tile-small {
+    width: 25px;
+    height: 34px;
+  }
+
+  .tile-small .tile-rank {
+    font-size: 13px;
+  }
+
+  .yaku-list {
+    grid-template-columns: 1fr;
+  }
+
+  .yaku-study-controls {
+    grid-template-columns: 1fr;
+  }
+}

@@ -4,11 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173f35">
-  <meta name="description" content="親子・ロン/ツモ・翻・符から点数を答える、麻雀の点数計算練習アプリ。534問と点数早見表つき。">
+  <meta name="description" content="麻雀牌の牌姿から点数計算を練習できるアプリ。1,000問以上の牌姿、役図鑑、翻・符の早見表つき。">
   <title>点数道場 | 麻雀点数計算トレーナー</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./scoring.js"></script>
+  <script defer src="./hands.js"></script>
+  <script defer src="./yaku-data.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -24,9 +26,10 @@
         </span>
       </a>
       <nav class="header-actions" aria-label="学習ツール">
-        <button class="button button-ghost" id="open-bank" type="button">問題一覧</button>
-        <a class="button button-light" href="#score-table">点数表を見る</a>
-      </nav>
+          <button class="button button-ghost" id="open-yaku" type="button">役を覚える</button>
+          <button class="button button-ghost" id="open-bank" type="button">問題一覧</button>
+          <a class="button button-light" href="#score-table">点数表を見る</a>
+        </nav>
     </div>
   </header>
 
@@ -35,7 +38,7 @@
       <div>
         <p class="eyebrow">毎日3問で、計算を速く。</p>
         <h1 id="page-title">点数計算を、<br class="mobile-break">迷わない。</h1>
-        <p class="hero-copy">翻と符から、親・子、ロン・ツモの点数を自由入力で回答。<br>必要なときだけ早見表を開いて、少しずつ暗記しましょう。</p>
+        <p class="hero-copy">麻雀牌の牌姿から、役・翻・符を読み、点数を自由入力で回答。<br>役図鑑や早見表も必要なときに開いて、点数計算と役を一緒に覚えましょう。</p>
       </div>
       <div class="hero-stamp" aria-label="全534問">
         <span>問題数</span>
@@ -100,16 +103,64 @@
               <input id="filter-weak" type="checkbox">
               <span title="間違えた問題や答えを見た問題を復習します">苦手だけ</span>
             </label>
+            <label id="yaku-filter-wrap" hidden>
+              <span class="sr-only">役で絞り込み</span>
+              <select id="filter-yaku">
+                <option value="all">すべての役</option>
+              </select>
+            </label>
           </div>
         </div>
 
+        <div class="mode-switch" role="tablist" aria-label="学習モード">
+          <button class="mode-tab" type="button" role="tab" data-mode="hand" aria-selected="true">牌姿で点数</button>
+          <button class="mode-tab" type="button" role="tab" data-mode="hanfu" aria-selected="false">翻・符で点数</button>
+          <button class="mode-tab" type="button" role="tab" data-mode="yaku" aria-selected="false">役を覚える</button>
+        </div>
+
         <div class="question-body">
-          <div class="condition-badges" aria-label="問題条件">
-            <span class="badge badge-player" id="condition-player">子</span>
-            <span class="badge badge-method" id="condition-method">ロン</span>
+          <div id="hand-question" class="hand-question" hidden>
+            <div class="hand-context" id="hand-context"></div>
+            <div class="hand-melds" id="hand-melds"></div>
+            <div class="hand-tiles" id="hand-tiles" aria-label="手牌"></div>
+            <div class="dora-area" id="dora-area"></div>
+            <p class="question-prompt">この牌姿の点数は？</p>
           </div>
-          <h2 id="question-heading"><span id="question-han">1翻</span> <span id="question-fu">30符</span></h2>
-          <p class="question-prompt">このあがり、何点？</p>
+
+          <div id="hanfu-question">
+            <div class="condition-badges" aria-label="問題条件">
+              <span class="badge badge-player" id="condition-player">子</span>
+              <span class="badge badge-method" id="condition-method">ロン</span>
+            </div>
+            <h2 id="question-heading"><span id="question-han">1翻</span> <span id="question-fu">30符</span></h2>
+            <p class="question-prompt">このあがり、何点？</p>
+          </div>
+
+          <div id="yaku-study" class="yaku-study" hidden>
+            <div class="yaku-study-header">
+              <h2 id="yaku-study-title">役を覚える</h2>
+              <p>役の条件と翻数を確認し、牌姿で練習できます。</p>
+              <div class="yaku-study-controls">
+                <label>
+                  <span class="sr-only">役名で検索</span>
+                  <input id="yaku-search" type="search" placeholder="役名で検索">
+                </label>
+                <label>
+                  <span class="sr-only">翻数で絞り込み</span>
+                  <select id="yaku-category">
+                    <option value="all">すべての翻数</option>
+                    <option value="1翻">1翻</option>
+                    <option value="2翻">2翻</option>
+                    <option value="3翻">3翻</option>
+                    <option value="6翻">6翻</option>
+                    <option value="役満">役満</option>
+                    <option value="ボーナス">ドラ・ボーナス</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div class="yaku-list" id="yaku-list"></div>
+          </div>
 
           <form id="answer-form" novalidate>
             <label class="answer-label" for="answer-input">点数を入力</label>
@@ -133,7 +184,7 @@
             <p class="input-error" id="input-error" role="alert" hidden></p>
           </form>
 
-          <div class="answer-actions">
+          <div class="answer-actions" id="answer-actions">
             <button class="text-button" id="show-answer" type="button" title="未正解として記録し、答えと解説を表示します">答えを見る</button>
             <button class="text-button" id="retry-question" type="button" hidden>同じ問題を再挑戦</button>
             <button class="text-button" id="next-question" type="button">別の問題へ <span aria-hidden="true">→</span></button>
@@ -147,6 +198,7 @@
                 <p id="feedback-answer"></p>
               </div>
             </div>
+            <div class="yaku-summary" id="yaku-summary" hidden></div>
             <ol class="calculation" id="calculation"></ol>
             <p class="order-note" id="order-note" hidden>次回は「子の点数 / 親の点数」の順で入力すると、表記と一致します。</p>
           </div>
@@ -191,6 +243,8 @@
         <li>本場・リーチ棒は含みません。</li>
         <li>数え役満あり、切り上げ満貫なしです。</li>
         <li>100点未満は切り上げ。4翻40符は満貫になります。</li>
+        <li>牌姿モードは、役・翻・符を牌から読み取って答えます。</li>
+        <li>二倍・三倍などの複合役満にも対応しています。</li>
         <li>実戦で成立しない翻・符の組み合わせは出題していません。</li>
       </ul>
     </section>
@@ -198,7 +252,7 @@
 
   <footer class="site-footer">
     <p>点数道場 — 麻雀点数計算トレーナー</p>
-    <p>問題は親子 × ロン/ツモ × 1〜13翻 × 11種類の符のうち、実戦で成立する組み合わせで構成しています。</p>
+    <p>牌姿モードは実際の役・符から、翻・符モードは成立する組み合わせから出題します。</p>
   </footer>
 
   <dialog class="bank-dialog" id="bank-dialog" aria-labelledby="bank-title">

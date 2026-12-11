@@ -29,11 +29,12 @@
   }
 
   function validateCondition(han, fu, player, method) {
-    if (!Number.isInteger(han) || han < 1 || han > 13) {
-      throw new RangeError("翻は1〜13の整数で指定してください。");
+    if (!Number.isInteger(han) || han < 1 || han > 104) {
+      throw new RangeError("翻は1〜104の整数で指定してください。");
     }
     if (!FU_VALUES.includes(fu)) {
-      throw new RangeError("符は20、25、30、40、50、60、70、80、90、100、110のいずれかです。");
+      if (fu === 0 && han >= 13) return;
+      throw new RangeError("符は20、25、30、40、50、60、70、80、90、100、110のいずれかです。役満では0符も使えます。");
     }
     if (!Object.hasOwn(PLAYERS, player)) {
       throw new RangeError("親か子かを指定してください。");
@@ -45,7 +46,12 @@
 
   function getBaseInfo(han, fu) {
     if (han >= 13) {
-      return { base: 8000, limit: "数え役満" };
+      const yakumanCount = han >= 26 ? Math.floor(han / 13) : 1;
+      const names = ["", "役満", "二倍役満", "三倍役満", "四倍役満", "五倍役満", "六倍役満", "七倍役満", "八倍役満"];
+      return {
+        base: 8000 * yakumanCount,
+        limit: names[yakumanCount] || `${yakumanCount}倍役満`
+      };
     }
     if (han >= 11) {
       return { base: 6000, limit: "三倍満" };

@@ -6,6 +6,7 @@ const {
   createQuestionBank,
   getCalculationSteps,
   getQuestionLabel,
+  getBaseInfo,
   isValidQuestion,
   parseAnswer
 } = require("../scoring.js");
@@ -97,6 +98,16 @@ test("翻数による満貫以上の点数", () => {
   assert.equal(ron(8, 40, "parent"), 24000);
   assert.equal(ron(11, 50, "parent"), 36000);
   assert.equal(ron(13, 110, "parent"), 48000);
+});
+
+test("二倍以上の役満も翻数に応じて計算する", () => {
+  assert.equal(ron(26, 50), 64000);
+  assert.equal(ron(39, 50), 96000);
+  assert.equal(ron(65, 60), 160000);
+  assert.deepEqual(tsumo(26, 50), [16000, 32000]);
+  assert.deepEqual(tsumo(26, 50, "parent"), [32000, 32000, 32000]);
+  assert.equal(getBaseInfo(26, 50).limit, "二倍役満");
+  assert.equal(getBaseInfo(65, 60).limit, "五倍役満");
 });
 
 test("子のツモは子と親の支払い、親のツモはオール", () => {
