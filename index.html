@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173f35">
+  <meta name="description" content="親子・ロン/ツモ・翻・符から点数を答える、麻雀の点数計算練習アプリ。534問と点数早見表つき。">
+  <title>点数道場 | 麻雀点数計算トレーナー</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./scoring.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#practice">練習問題へ移動</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./" aria-label="点数道場 ホーム">
+        <span class="brand-mark" aria-hidden="true">中</span>
+        <span>
+          <strong>点数道場</strong>
+          <small>MAHJONG SCORE TRAINER</small>
+        </span>
+      </a>
+      <nav class="header-actions" aria-label="学習ツール">
+        <button class="button button-ghost" id="open-bank" type="button">問題一覧</button>
+        <a class="button button-light" href="#score-table">点数表を見る</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">毎日3問で、計算を速く。</p>
+        <h1 id="page-title">点数計算を、<br class="mobile-break">迷わない。</h1>
+        <p class="hero-copy">翻と符から、親・子、ロン・ツモの点数を自由入力で回答。<br>必要なときだけ早見表を開いて、少しずつ暗記しましょう。</p>
+      </div>
+      <div class="hero-stamp" aria-label="全534問">
+        <span>問題数</span>
+        <strong id="bank-total">534</strong>
+        <small>問</small>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="学習の記録">
+      <div class="stat">
+        <span>回答数</span>
+        <strong id="stat-attempts">0</strong>
+      </div>
+      <div class="stat">
+        <span>正答率</span>
+        <strong id="stat-accuracy">—</strong>
+      </div>
+      <div class="stat">
+        <span>連続正解</span>
+        <strong id="stat-streak">0</strong>
+      </div>
+      <div class="stat stat-best">
+        <span>最高記録</span>
+        <strong id="stat-best">0</strong>
+      </div>
+      <button class="text-button stats-reset" id="reset-stats" type="button">記録をリセット</button>
+    </section>
+
+    <div class="workspace">
+      <section class="practice-card" id="practice" aria-labelledby="question-heading">
+        <div class="practice-toolbar">
+          <div>
+            <span class="question-number" id="question-number">Q.001</span>
+            <span class="question-total" id="question-total">全534問</span>
+          </div>
+          <div class="filters" aria-label="出題条件">
+            <label>
+              <span class="sr-only">出題範囲</span>
+              <select id="filter-range">
+                <option value="all">すべての翻</option>
+                <option value="normal">1〜4翻</option>
+                <option value="limit">5翻以上</option>
+              </select>
+            </label>
+            <label>
+              <span class="sr-only">親子</span>
+              <select id="filter-player">
+                <option value="all">親・子とも</option>
+                <option value="child">子だけ</option>
+                <option value="parent">親だけ</option>
+              </select>
+            </label>
+            <label>
+              <span class="sr-only">あがり方</span>
+              <select id="filter-method">
+                <option value="all">ロン・ツモとも</option>
+                <option value="ron">ロンだけ</option>
+                <option value="tsumo">ツモだけ</option>
+              </select>
+            </label>
+            <label class="weak-filter">
+              <input id="filter-weak" type="checkbox">
+              <span title="間違えた問題や答えを見た問題を復習します">苦手だけ</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="question-body">
+          <div class="condition-badges" aria-label="問題条件">
+            <span class="badge badge-player" id="condition-player">子</span>
+            <span class="badge badge-method" id="condition-method">ロン</span>
+          </div>
+          <h2 id="question-heading"><span id="question-han">1翻</span> <span id="question-fu">30符</span></h2>
+          <p class="question-prompt">このあがり、何点？</p>
+
+          <form id="answer-form" novalidate>
+            <label class="answer-label" for="answer-input">点数を入力</label>
+            <div class="answer-row">
+              <input
+                id="answer-input"
+                name="answer"
+                type="text"
+                inputmode="text"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                enterkeyhint="done"
+                placeholder="例：1000"
+                aria-describedby="answer-help"
+                required
+              >
+              <button class="button button-primary" id="check-answer" type="submit">判定する</button>
+            </div>
+            <p class="answer-help" id="answer-help">ロンは「1000」の形式で入力してください。</p>
+            <p class="input-error" id="input-error" role="alert" hidden></p>
+          </form>
+
+          <div class="answer-actions">
+            <button class="text-button" id="show-answer" type="button" title="未正解として記録し、答えと解説を表示します">答えを見る</button>
+            <button class="text-button" id="retry-question" type="button" hidden>同じ問題を再挑戦</button>
+            <button class="text-button" id="next-question" type="button">別の問題へ <span aria-hidden="true">→</span></button>
+          </div>
+
+          <div class="feedback" id="feedback" role="status" aria-live="polite" hidden>
+            <div class="feedback-heading">
+              <span class="feedback-icon" id="feedback-icon" aria-hidden="true"></span>
+              <div>
+                <strong id="feedback-title"></strong>
+                <p id="feedback-answer"></p>
+              </div>
+            </div>
+            <ol class="calculation" id="calculation"></ol>
+            <p class="order-note" id="order-note" hidden>次回は「子の点数 / 親の点数」の順で入力すると、表記と一致します。</p>
+          </div>
+        </div>
+      </section>
+
+      <aside class="hint-card" id="score-table" aria-labelledby="hint-title">
+        <div class="hint-header">
+          <div>
+            <p class="section-kicker">ヒント表</p>
+            <h2 id="hint-title">翻・符の早見表</h2>
+          </div>
+          <button class="icon-button" id="toggle-hint" type="button" aria-expanded="false" aria-controls="hint-content" aria-label="早見表を表示">+</button>
+        </div>
+
+        <div id="hint-content" hidden>
+          <div class="table-tabs" role="tablist" aria-label="点数表の種類">
+            <button class="table-tab" type="button" role="tab" data-table="child-ron" aria-selected="true">子・ロン</button>
+            <button class="table-tab" type="button" role="tab" data-table="parent-ron" aria-selected="false">親・ロン</button>
+            <button class="table-tab" type="button" role="tab" data-table="child-tsumo" aria-selected="false">子・ツモ</button>
+            <button class="table-tab" type="button" role="tab" data-table="parent-tsumo" aria-selected="false">親・ツモ</button>
+          </div>
+          <p class="table-description" id="table-description">子のロンあがり。単位は点です。</p>
+          <div class="table-scroll" tabindex="0" aria-label="点数表。横にスクロールできます。">
+            <table id="score-table-grid">
+              <caption class="sr-only" id="score-table-caption">翻と符ごとの点数表</caption>
+              <thead id="score-table-head"></thead>
+              <tbody id="score-table-body"></tbody>
+            </table>
+          </div>
+          <p class="table-note" id="table-note">表は左右にスクロールできます。子のツモは「子 / 親」の順です。</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="rules-note" aria-labelledby="rules-title">
+      <div>
+        <p class="section-kicker">ルール</p>
+        <h2 id="rules-title">計算ルール</h2>
+      </div>
+      <ul>
+        <li>本場・リーチ棒は含みません。</li>
+        <li>数え役満あり、切り上げ満貫なしです。</li>
+        <li>100点未満は切り上げ。4翻40符は満貫になります。</li>
+        <li>実戦で成立しない翻・符の組み合わせは出題していません。</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>点数道場 — 麻雀点数計算トレーナー</p>
+    <p>問題は親子 × ロン/ツモ × 1〜13翻 × 11種類の符のうち、実戦で成立する組み合わせで構成しています。</p>
+  </footer>
+
+  <dialog class="bank-dialog" id="bank-dialog" aria-labelledby="bank-title">
+    <div class="dialog-header">
+      <div>
+        <p class="section-kicker">問題集</p>
+        <h2 id="bank-title">問題一覧</h2>
+      </div>
+      <button class="icon-button" id="close-bank" type="button" aria-label="問題一覧を閉じる">×</button>
+    </div>
+    <p class="dialog-description">問題を選ぶと、その条件を練習できます。現在の絞り込み条件を反映しています。</p>
+    <div class="bank-summary">
+      <span id="bank-summary"></span>
+      <div>
+        <button class="button button-small button-ghost" id="bank-prev" type="button">前へ</button>
+        <label class="sr-only" for="bank-page">問題一覧のページ</label>
+        <select class="bank-page-select" id="bank-page"></select>
+        <button class="button button-small button-ghost" id="bank-next" type="button">次へ</button>
+      </div>
+    </div>
+    <div class="bank-list" id="bank-list"></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="noscript">このアプリを使うには JavaScript を有効にしてください。</p></noscript>
+</body>
+</html>
