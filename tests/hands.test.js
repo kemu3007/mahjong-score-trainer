@@ -43,13 +43,59 @@ test("牌姿問題は1,000問以上あり、IDが一意", () => {
   assert.equal(new Set(hands.map((hand) => hand.id)).size, hands.length);
 });
 
-test("各牌姿は14枚以内で、和了牌と役が正しい", () => {
+test("ロンとツモの両方を収録している", () => {
+  assert.ok(hands.some((hand) => hand.isTsumo));
+  assert.ok(hands.some((hand) => !hand.isTsumo));
+});
+
+test("同じ牌姿でロンとツモの点数が変わる比較問題を100組以上収録している", () => {
+  const pairs = new Map();
+  for (const hand of hands) {
+    if (!hand.pairId) continue;
+    if (!pairs.has(hand.pairId)) pairs.set(hand.pairId, []);
+    pairs.get(hand.pairId).push(hand);
+  }
+
+  assert.ok(pairs.size >= 100, `比較問題: ${pairs.size}組`);
+  for (const [pairId, pair] of pairs) {
+    assert.equal(pair.length, 2, pairId);
+    assert.notEqual(pair[0].isTsumo, pair[1].isTsumo, pairId);
+    assert.deepEqual(
+      [...pair[0].concealed].sort((a, b) => a - b),
+      [...pair[1].concealed].sort((a, b) => a - b),
+      pairId
+    );
+    assert.deepEqual(
+      pair[0].melds.map((meld) => ({ type: meld.type, tiles: meld.tiles, opened: meld.opened })),
+      pair[1].melds.map((meld) => ({ type: meld.type, tiles: meld.tiles, opened: meld.opened })),
+      pairId
+    );
+    assert.notEqual(
+      scoring.calculateScore({
+        han: pair[0].han,
+        fu: pair[0].fu,
+        player: pair[0].seatWind === 27 ? "parent" : "child",
+        method: pair[0].isTsumo ? "tsumo" : "ron"
+      }).total,
+      scoring.calculateScore({
+        han: pair[1].han,
+        fu: pair[1].fu,
+        player: pair[1].seatWind === 27 ? "parent" : "child",
+        method: pair[1].isTsumo ? "tsumo" : "ron"
+      }).total,
+      pairId
+    );
+  }
+});
+
+test("各牌姿は槓の数に応じた枚数で、和了牌と役が正しい", () => {
   for (const hand of hands) {
     const allTiles = [
       ...hand.concealed,
       ...hand.melds.flatMap((meld) => meld.tiles)
     ];
-    assert.equal(allTiles.length, 14, hand.id);
+    const kanCount = hand.melds.filter((meld) => meld.type === "kan").length;
+    assert.equal(allTiles.length, 14 + kanCount, hand.id);
     assert.equal(hand.concealed[hand.winIndex], hand.winTile, hand.id);
 
     const counts = new Map();
@@ -64,6 +110,40 @@ test("各牌姿は14枚以内で、和了牌と役が正しい", () => {
       hand.id
     );
   }
+});
+
+test("チー・ポン・暗槓・明槓・三槓子・四槓子・槍槓を収録している", () => {
+  const stats = {
+    chi: 0,
+    pon: 0,
+    openKan: 0,
+    closedKan: 0,
+    sanKantsu: 0,
+    suuKantsu: 0,
+    chankan: 0
+  };
+
+  for (const hand of hands) {
+    for (const meld of hand.melds) {
+      if (meld.type === "sequence") stats.chi += 1;
+      if (meld.type === "triplet") stats.pon += 1;
+      if (meld.type === "kan") {
+        if (meld.opened) stats.openKan += 1;
+        else stats.closedKan += 1;
+      }
+    }
+    if (hand.yaku.some((yaku) => yaku.name === "San Kantsu")) stats.sanKantsu += 1;
+    if (hand.yaku.some((yaku) => yaku.name === "Suu Kantsu")) stats.suuKantsu += 1;
+    if (hand.yaku.some((yaku) => yaku.name === "Chankan")) stats.chankan += 1;
+  }
+
+  assert.ok(stats.chi >= 100, `チー: ${stats.chi}`);
+  assert.ok(stats.pon >= 100, `ポン: ${stats.pon}`);
+  assert.ok(stats.openKan >= 50, `明槓: ${stats.openKan}`);
+  assert.ok(stats.closedKan >= 50, `暗槓: ${stats.closedKan}`);
+  assert.ok(stats.sanKantsu >= 5, `三槓子: ${stats.sanKantsu}`);
+  assert.ok(stats.suuKantsu >= 3, `四槓子: ${stats.suuKantsu}`);
+  assert.ok(stats.chankan >= 5, `槍槓: ${stats.chankan}`);
 });
 
 test("牌姿の役名はすべて役図鑑に対応している", () => {

@@ -450,7 +450,16 @@ window.MahjongYakuGuide = [
     condition: "1112345678999の聴牌から、同じ種類の数牌で和了する。"
   },
   {
-    key: "Suukantsu",
+    key: "San Kantsu",
+    name: "三槓子",
+    reading: "サンカンツ",
+    hanClosed: 2,
+    hanOpen: 2,
+    category: "2翻",
+    condition: "槓子を3つ作って和了する。"
+  },
+  {
+    key: "Suu Kantsu",
     name: "四槓子",
     reading: "スーカンツ",
     hanClosed: 13,

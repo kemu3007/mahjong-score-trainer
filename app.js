@@ -2,6 +2,7 @@
   "use strict";
 
   const scoring = window.MahjongScoring;
+  const tiles = window.MahjongTile;
   const yakuGuide = window.MahjongYakuGuide || [];
   const yakuNameMap = new Map(yakuGuide.map((entry) => [entry.key, entry.name]));
   const handBank = (window.MahjongHands || []).map((hand, index) => ({
@@ -66,6 +67,7 @@
     yakuSummary: document.getElementById("yaku-summary"),
     questionNumber: document.getElementById("question-number"),
     questionTotal: document.getElementById("question-total"),
+    questionPrompt: document.getElementById("question-prompt"),
     questionHan: document.getElementById("question-han"),
     questionFu: document.getElementById("question-fu"),
     conditionPlayer: document.getElementById("condition-player"),
@@ -76,29 +78,38 @@
     handMelds: document.getElementById("hand-melds"),
     handTiles: document.getElementById("hand-tiles"),
     doraArea: document.getElementById("dora-area"),
-    yakuStudy: document.getElementById("yaku-study"),
-    yakuList: document.getElementById("yaku-list"),
-    yakuSearch: document.getElementById("yaku-search"),
-    yakuCategory: document.getElementById("yaku-category"),
     filterRange: document.getElementById("filter-range"),
     filterPlayer: document.getElementById("filter-player"),
     filterMethod: document.getElementById("filter-method"),
     filterWeak: document.getElementById("filter-weak"),
+    filterPairs: document.getElementById("filter-pairs"),
     filterYaku: document.getElementById("filter-yaku"),
     yakuFilterWrap: document.getElementById("yaku-filter-wrap"),
-    filters: document.querySelector(".filters"),
+    pairFilterWrap: document.getElementById("pair-filter-wrap"),
+    filterDialog: document.getElementById("filter-dialog"),
+    openFilters: document.getElementById("open-filters"),
+    closeFilters: document.getElementById("close-filters"),
+    applyFilters: document.getElementById("apply-filters"),
+    activeFilterSummary: document.getElementById("active-filter-summary"),
     statAttempts: document.getElementById("stat-attempts"),
     statAccuracy: document.getElementById("stat-accuracy"),
     statStreak: document.getElementById("stat-streak"),
     statBest: document.getElementById("stat-best"),
     resetStats: document.getElementById("reset-stats"),
-    toggleHint: document.getElementById("toggle-hint"),
-    hintContent: document.getElementById("hint-content"),
+    openTable: document.getElementById("open-table"),
+    closeTable: document.getElementById("close-table"),
+    tableDialog: document.getElementById("table-dialog"),
     tableHead: document.getElementById("score-table-head"),
     tableBody: document.getElementById("score-table-body"),
     tableDescription: document.getElementById("table-description"),
     tableCaption: document.getElementById("score-table-caption"),
     tableNote: document.getElementById("table-note"),
+    yakuDialog: document.getElementById("yaku-dialog"),
+    yakuList: document.getElementById("yaku-list"),
+    yakuSearch: document.getElementById("yaku-search"),
+    yakuCategory: document.getElementById("yaku-category"),
+    openYaku: document.getElementById("open-yaku"),
+    closeYaku: document.getElementById("close-yaku"),
     bankDialog: document.getElementById("bank-dialog"),
     bankTitle: document.getElementById("bank-title"),
     openBank: document.getElementById("open-bank"),
@@ -195,9 +206,55 @@
       ) {
         return false;
       }
+      if (
+        state.mode === "hand" &&
+        elements.filterPairs.checked &&
+        !question.pairId
+      ) {
+        return false;
+      }
       if (elements.filterWeak.checked && !state.stats.mistakes[question.id]) return false;
       return true;
     });
+  }
+
+  function renderFilterSummary() {
+    if (state.mode === "hanfu") {
+      const parts = [];
+      if (elements.filterRange.value !== "all") {
+        parts.push(elements.filterRange.selectedOptions[0].textContent);
+      }
+      if (elements.filterPlayer.value !== "all") {
+        parts.push(elements.filterPlayer.selectedOptions[0].textContent);
+      }
+      if (elements.filterMethod.value !== "all") {
+        parts.push(elements.filterMethod.selectedOptions[0].textContent);
+      }
+      if (elements.filterWeak.checked) parts.push("苦手だけ");
+      elements.activeFilterSummary.textContent = parts.length
+        ? parts.join(" / ")
+        : "すべての翻・符問題";
+      return;
+    }
+
+    const parts = [];
+    if (elements.filterRange.value !== "all") {
+      parts.push(elements.filterRange.selectedOptions[0].textContent);
+    }
+    if (elements.filterPlayer.value !== "all") {
+      parts.push(elements.filterPlayer.selectedOptions[0].textContent);
+    }
+    if (elements.filterMethod.value !== "all") {
+      parts.push(elements.filterMethod.selectedOptions[0].textContent);
+    }
+    if (elements.filterYaku.value !== "all") {
+      parts.push(yakuName(elements.filterYaku.value));
+    }
+    if (elements.filterPairs.checked) parts.push("和了比較");
+    if (elements.filterWeak.checked) parts.push("苦手だけ");
+    elements.activeFilterSummary.textContent = parts.length
+      ? parts.join(" / ")
+      : "すべての牌姿";
   }
 
   function showToast(message) {
@@ -208,13 +265,18 @@
   }
 
   function pickNextQuestion() {
-    if (state.mode === "yaku") return;
     let candidates = getFilteredQuestions();
 
-    if (candidates.length === 0 && elements.filterYaku.value !== "all") {
+    if (candidates.length === 0 && state.mode === "hand" && elements.filterYaku.value !== "all") {
       elements.filterYaku.value = "all";
       candidates = getFilteredQuestions();
-      showToast("その役と出題条件が重なる牌姿がないため、役の絞り込みを解除しました。");
+      showToast("その役と条件が重なる牌姿がないため、役の絞り込みを解除しました。");
+    }
+
+    if (candidates.length === 0 && state.mode === "hand" && elements.filterPairs.checked) {
+      elements.filterPairs.checked = false;
+      candidates = getFilteredQuestions();
+      showToast("条件に合う和了比較がないため、比較の絞り込みを解除しました。");
     }
 
     if (candidates.length === 0 && elements.filterWeak.checked) {
@@ -256,64 +318,6 @@
     return "例：1000/2000";
   }
 
-  function makeTile(tile, { small = false, winning = false } = {}) {
-    const element = document.createElement("span");
-    element.className = "tile";
-    if (small) element.classList.add("tile-small");
-    if (winning) element.classList.add("tile-winning");
-
-    let rank;
-    let suit;
-    let suitClass;
-    let label;
-    if (tile < 9) {
-      rank = ["一", "二", "三", "四", "五", "六", "七", "八", "九"][tile];
-      suit = "萬";
-      suitClass = "tile-man";
-      label = `${tile + 1}萬`;
-    } else if (tile < 18) {
-      rank = String(tile - 8);
-      suit = "筒";
-      suitClass = "tile-pin";
-      label = `${tile - 8}筒`;
-    } else if (tile < 27) {
-      rank = String(tile - 17);
-      suit = "索";
-      suitClass = "tile-sou";
-      label = `${tile - 17}索`;
-    } else {
-      const honors = ["東", "南", "西", "北", "白", "發", "中"];
-      rank = honors[tile - 27];
-      suit = "字";
-      suitClass = "tile-honor";
-      label = rank;
-    }
-    element.classList.add(suitClass);
-    element.setAttribute("role", "img");
-    element.setAttribute("aria-label", label);
-
-    const rankElement = document.createElement("span");
-    rankElement.className = "tile-rank";
-    rankElement.textContent = rank;
-    const suitElement = document.createElement("span");
-    suitElement.className = "tile-suit";
-    suitElement.textContent = suit;
-    element.append(rankElement, suitElement);
-    return element;
-  }
-
-  function makeTileRow(tiles, { small = false, winningIndex = -1 } = {}) {
-    const row = document.createElement("div");
-    row.className = "tile-row";
-    tiles.forEach((tile, index) => {
-      row.append(makeTile(tile, {
-        small,
-        winning: index === winningIndex
-      }));
-    });
-    return row;
-  }
-
   function makeContextBadge(text, className = "") {
     const badge = document.createElement("span");
     badge.className = `context-badge ${className}`.trim();
@@ -326,12 +330,13 @@
       makeContextBadge(`${WINDS[question.roundWind]}場`),
       makeContextBadge(`${WINDS[question.seatWind]}家`),
       makeContextBadge(question.method === "tsumo" ? "ツモ" : "ロン", "win"),
-      makeContextBadge(question.isOpen ? "鳴き" : "門前")
+      makeContextBadge(question.isOpen ? "鳴きあり" : "門前")
     ];
     if (question.isRiichi) context.push(makeContextBadge("リーチ", "special"));
     if (question.isIppatsu) context.push(makeContextBadge("一発", "special"));
     if (question.isHaitei) context.push(makeContextBadge("海底", "special"));
     if (question.isHoutei) context.push(makeContextBadge("河底", "special"));
+    if (question.pairId) context.push(makeContextBadge("ロン/ツモ比較", "special"));
     elements.handContext.replaceChildren(...context);
 
     const melds = question.melds.map((meld) => {
@@ -339,22 +344,22 @@
       group.className = "hand-meld";
       const label = document.createElement("span");
       label.className = "meld-label";
-      label.textContent = meld.type === "sequence" ? "チー" : "ポン";
-      group.append(label, makeTileRow(meld.tiles, { small: true }));
+      if (meld.type === "sequence") label.textContent = meld.opened ? "チー" : "順子";
+      else if (meld.type === "triplet") label.textContent = meld.opened ? "ポン" : "暗刻";
+      else if (meld.type === "kan") label.textContent = meld.opened ? "明槓" : "暗槓";
+      else label.textContent = "面子";
+      group.append(label, tiles.row(meld.tiles, { small: true }));
       return group;
     });
     elements.handMelds.replaceChildren(...melds);
     elements.handMelds.hidden = melds.length === 0;
 
     elements.handTiles.replaceChildren(
-      makeTileRow(question.concealed, { winningIndex: question.winIndex })
+      tiles.row(question.concealed, { winningIndex: question.winIndex })
     );
     elements.handTiles.setAttribute(
       "aria-label",
-      `手牌 ${question.concealed.map((tile) => {
-        const row = makeTile(tile);
-        return row.getAttribute("aria-label");
-      }).join("、")}。和了牌は最後`
+      `手牌 ${question.concealed.map((tile) => tiles.labelFor(tile)).join("、")}。和了牌は最後`
     );
 
     const doraGroups = [];
@@ -363,7 +368,7 @@
       group.className = "dora-group";
       const label = document.createElement("span");
       label.textContent = "ドラ表示牌";
-      group.append(label, makeTileRow(question.doraIndicators, { small: true }));
+      group.append(label, tiles.row(question.doraIndicators, { small: true }));
       doraGroups.push(group);
     }
     if (question.uraDoraIndicators.length) {
@@ -371,7 +376,7 @@
       group.className = "dora-group";
       const label = document.createElement("span");
       label.textContent = "裏ドラ表示牌";
-      group.append(label, makeTileRow(question.uraDoraIndicators, { small: true }));
+      group.append(label, tiles.row(question.uraDoraIndicators, { small: true }));
       doraGroups.push(group);
     }
     if (!doraGroups.length) {
@@ -390,20 +395,18 @@
     state.revealed = false;
     updateModeTabs();
 
-    elements.yakuStudy.hidden = true;
-    elements.answerForm.hidden = false;
-    elements.answerActions.hidden = false;
     elements.handQuestion.hidden = state.mode !== "hand";
     elements.hanfuQuestion.hidden = state.mode !== "hanfu";
-    elements.yakuFilterWrap.hidden = state.mode !== "hand";
 
     if (state.mode === "hand") {
       elements.questionNumber.textContent = `牌姿 ${String(question.number).padStart(4, "0")}`;
       elements.questionTotal.textContent = `全${handBank.length}問`;
+      elements.questionPrompt.textContent = "この牌姿の点数は？";
       renderHandQuestion(question);
     } else {
       elements.questionNumber.textContent = `Q.${String(question.number).padStart(3, "0")}`;
       elements.questionTotal.textContent = `全${hanfuBank.length}問`;
+      elements.questionPrompt.textContent = "このあがり、何点？";
       elements.questionHan.textContent = `${question.han}翻`;
       elements.questionFu.textContent = `${question.fu}符`;
       elements.conditionPlayer.textContent = scoring.PLAYERS[question.player];
@@ -430,7 +433,8 @@
     elements.orderNote.hidden = true;
     elements.calculation.replaceChildren();
 
-    setScoreTable(`${question.player}-${question.method}`);
+    renderFilterSummary();
+    state.tableKey = `${question.player}-${question.method}`;
 
     if (moveFocus) {
       elements.answerInput.focus({ preventScroll: true });
@@ -464,7 +468,23 @@
       chip.textContent = `${yakuName(item.name)} ${formatHanLabel(item.han)}`;
       chips.append(chip);
     });
-    elements.yakuSummary.replaceChildren(total, chips);
+    const nodes = [total, chips];
+
+    if (question.pairId) {
+      const pair = handBank.filter((item) => item.pairId === question.pairId);
+      if (pair.length === 2) {
+        const descriptions = pair.map((item) => {
+          const result = scoring.calculateScore(item);
+          return `${item.method === "tsumo" ? "ツモ" : "ロン"} ${result.display}`;
+        });
+        const comparison = document.createElement("p");
+        comparison.className = "pair-comparison";
+        comparison.textContent = `同じ牌姿の和了比較：${descriptions.join(" / ")}`;
+        nodes.push(comparison);
+      }
+    }
+
+    elements.yakuSummary.replaceChildren(...nodes);
   }
 
   function renderFeedback(kind, question, result, reversed = false) {
@@ -501,7 +521,6 @@
 
   function checkAnswer(event) {
     event.preventDefault();
-    if (state.mode === "yaku") return;
     if (state.answered) {
       pickNextQuestion();
       return;
@@ -539,7 +558,7 @@
   }
 
   function revealAnswer() {
-    if (state.answered || state.mode === "yaku") return;
+    if (state.answered) return;
     state.answered = true;
     state.revealed = true;
     state.stats.attempts += 1;
@@ -628,21 +647,6 @@
     });
 
     elements.tableBody.replaceChildren(...rows);
-
-    requestAnimationFrame(() => {
-      const activeCell = elements.tableBody.querySelector(".current-cell");
-      const scroller = document.querySelector(".table-scroll");
-      if (!activeCell || !scroller) return;
-      const cellRect = activeCell.getBoundingClientRect();
-      const scrollerRect = scroller.getBoundingClientRect();
-      const left = cellRect.left - scrollerRect.left + scroller.scrollLeft;
-      const right = left + cellRect.width;
-      if (left < scroller.scrollLeft + 60) {
-        scroller.scrollLeft = Math.max(0, left - 60);
-      } else if (right > scroller.scrollLeft + scroller.clientWidth) {
-        scroller.scrollLeft = right - scroller.clientWidth + 12;
-      }
-    });
   }
 
   function renderBank() {
@@ -688,7 +692,10 @@
         label.textContent = `${scoring.PLAYERS[question.player]}・${scoring.METHODS[question.method]} ${formatHanLabel(question.han)} ${question.fu}符`;
         const yaku = document.createElement("span");
         yaku.className = "bank-yaku";
-        yaku.textContent = question.yaku.map((item) => yakuName(item.name)).join("・");
+        const yakuText = question.yaku.map((item) => yakuName(item.name)).join("・");
+        yaku.textContent = question.pairId
+          ? `${yakuText} / ロン/ツモ比較`
+          : yakuText;
         button.append(number, label, yaku);
       } else {
         number.textContent = `Q.${String(question.number).padStart(3, "0")}`;
@@ -739,11 +746,11 @@
       if (example) {
         const exampleBox = document.createElement("div");
         exampleBox.className = "yaku-example";
-        const tiles = [
+        const allTiles = [
           ...example.concealed,
           ...example.melds.flatMap((meld) => meld.tiles)
         ];
-        exampleBox.append(makeTileRow(tiles, { small: true }));
+        exampleBox.append(tiles.row(allTiles, { small: true }));
         const practice = document.createElement("button");
         practice.type = "button";
         practice.className = "text-button";
@@ -770,38 +777,20 @@
     elements.yakuList.replaceChildren(...cards);
   }
 
-  function renderYakuMode() {
-    elements.handQuestion.hidden = true;
-    elements.hanfuQuestion.hidden = true;
-    elements.yakuStudy.hidden = false;
-    elements.answerForm.hidden = true;
-    elements.answerActions.hidden = true;
-    elements.feedback.hidden = true;
-    elements.yakuSummary.hidden = true;
-    elements.questionNumber.textContent = "役図鑑";
-    elements.questionTotal.textContent = `${yakuGuide.length}役`;
-    renderYakuList();
-  }
-
   function updateModeTabs() {
     elements.modeTabs.forEach((tab) => {
       const selected = tab.dataset.mode === state.mode;
       tab.setAttribute("aria-selected", String(selected));
       tab.tabIndex = selected ? 0 : -1;
     });
-    elements.filters.hidden = state.mode === "yaku";
     elements.yakuFilterWrap.hidden = state.mode !== "hand";
-    elements.openBank.disabled = state.mode === "yaku";
+    elements.pairFilterWrap.hidden = state.mode !== "hand";
   }
 
   function switchMode(mode) {
     state.mode = mode;
     state.bankPage = 0;
     updateModeTabs();
-    if (mode === "yaku") {
-      renderYakuMode();
-      return;
-    }
     const candidates = getFilteredQuestions();
     state.current = candidates.length ? randomChoice(candidates) : activeBank()[0];
     renderQuestion(true);
@@ -817,33 +806,34 @@
     }
     state.mode = "hand";
     elements.filterYaku.value = key;
+    elements.filterPairs.checked = false;
     state.current = randomChoice(candidates);
     state.bankPage = 0;
     updateModeTabs();
     renderQuestion(true);
-    document.getElementById("practice").scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
+    closeDialog(elements.yakuDialog);
+  }
+
+  function openDialog(dialog) {
+    if (typeof dialog.showModal === "function") {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.setAttribute("open", "");
+    }
+  }
+
+  function closeDialog(dialog) {
+    if (typeof dialog.close === "function") {
+      dialog.close();
+    } else {
+      dialog.removeAttribute("open");
+    }
   }
 
   function openBank() {
-    if (state.mode === "yaku") return;
     state.bankPage = 0;
     renderBank();
-    if (typeof elements.bankDialog.showModal === "function") {
-      elements.bankDialog.showModal();
-    } else {
-      elements.bankDialog.setAttribute("open", "");
-    }
-  }
-
-  function closeBank() {
-    if (typeof elements.bankDialog.close === "function") {
-      elements.bankDialog.close();
-    } else {
-      elements.bankDialog.removeAttribute("open");
-    }
+    openDialog(elements.bankDialog);
   }
 
   function populateYakuFilter() {
@@ -874,14 +864,26 @@
     if (elements.filterWeak.checked) pickNextQuestion();
   });
 
-  [elements.filterRange, elements.filterPlayer, elements.filterMethod].forEach((filter) => {
-    filter.addEventListener("change", pickNextQuestion);
+  elements.openFilters.addEventListener("click", () => openDialog(elements.filterDialog));
+  elements.closeFilters.addEventListener("click", () => closeDialog(elements.filterDialog));
+  elements.applyFilters.addEventListener("click", () => {
+    closeDialog(elements.filterDialog);
+    pickNextQuestion();
   });
-  elements.filterYaku.addEventListener("change", pickNextQuestion);
-  elements.filterWeak.addEventListener("change", pickNextQuestion);
+
+  elements.openTable.addEventListener("click", () => {
+    setScoreTable(`${state.current.player}-${state.current.method}`);
+    openDialog(elements.tableDialog);
+  });
+  elements.closeTable.addEventListener("click", () => closeDialog(elements.tableDialog));
+
+  elements.openYaku.addEventListener("click", () => {
+    renderYakuList();
+    openDialog(elements.yakuDialog);
+  });
+  elements.closeYaku.addEventListener("click", () => closeDialog(elements.yakuDialog));
   elements.yakuSearch.addEventListener("input", renderYakuList);
   elements.yakuCategory.addEventListener("change", renderYakuList);
-
   elements.yakuList.addEventListener("click", (event) => {
     const button = event.target.closest("[data-yaku-key]");
     if (!button) return;
@@ -900,27 +902,6 @@
     });
   });
 
-  document.getElementById("open-yaku").addEventListener("click", () => {
-    switchMode("yaku");
-    document.getElementById("practice").scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
-  });
-
-  elements.toggleHint.addEventListener("click", () => {
-    const willHide = !elements.hintContent.hidden;
-    elements.hintContent.hidden = willHide;
-    elements.toggleHint.setAttribute("aria-expanded", String(!willHide));
-    elements.toggleHint.setAttribute("aria-label", willHide ? "早見表を表示" : "早見表を隠す");
-    elements.toggleHint.textContent = willHide ? "+" : "−";
-    if (!willHide) setScoreTable(state.tableKey);
-  });
-
-  document.querySelector(".header-actions a").addEventListener("click", () => {
-    if (elements.hintContent.hidden) elements.toggleHint.click();
-  });
-
   document.querySelectorAll(".table-tab").forEach((tab, index, tabs) => {
     tab.addEventListener("click", () => setScoreTable(tab.dataset.table));
     tab.addEventListener("keydown", (event) => {
@@ -934,7 +915,7 @@
   });
 
   elements.openBank.addEventListener("click", openBank);
-  elements.closeBank.addEventListener("click", closeBank);
+  elements.closeBank.addEventListener("click", () => closeDialog(elements.bankDialog));
   elements.bankPrev.addEventListener("click", () => {
     state.bankPage -= 1;
     renderBank();
@@ -954,19 +935,16 @@
     if (!selected) return;
     state.current = selected;
     renderQuestion(false);
-    closeBank();
-    document.getElementById("practice").scrollIntoView({ behavior: "smooth", block: "start" });
+    closeDialog(elements.bankDialog);
     elements.answerInput.focus({ preventScroll: true });
   });
-  elements.bankDialog.addEventListener("click", (event) => {
-    if (event.target === elements.bankDialog) closeBank();
+
+  [elements.bankDialog, elements.yakuDialog, elements.tableDialog, elements.filterDialog].forEach((dialog) => {
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) closeDialog(dialog);
+    });
   });
 
-  document.getElementById("bank-total").textContent = scoring.formatNumber(handBank.length);
-  document.querySelector(".hero-stamp").setAttribute(
-    "aria-label",
-    `牌姿${handBank.length}問`
-  );
   populateYakuFilter();
   renderStats();
   updateModeTabs();

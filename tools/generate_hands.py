@@ -114,37 +114,37 @@ def expected_total(han, fu, is_dealer, is_tsumo):
 
 def evaluate_hand(groups, is_tsumo, is_riichi, is_ippatsu, seat_wind, round_wind,
                   dora_indicators, ura_indicators, forced_win_tile=None,
-                  is_haitei=False, is_houtei=False):
+                  is_haitei=False, is_houtei=False, is_chankan=False):
     tiles_34 = [tile for group in groups for tile in group["tiles"]]
     ids = make_id_map(tiles_34)
 
     meld_objects = []
-    open_positions = set()
+    meld_positions = set()
     position = 0
-    concealed_groups = []
     for group in groups:
         size = len(group["tiles"])
         group_ids = ids[position:position + size]
-        if group["opened"]:
-            open_positions.update(range(position, position + size))
+        is_kan = group["kind"] == "kan"
+        if group["opened"] or is_kan:
+            meld_positions.update(range(position, position + size))
             if group["kind"] == "sequence":
                 meld_type = Meld.CHI
             elif group["kind"] == "triplet":
                 meld_type = Meld.PON
+            elif is_kan:
+                meld_type = Meld.KAN
             else:
                 raise ValueError("鳴きにできない面子です")
             meld_objects.append(Meld(
                 meld_type=meld_type,
                 tiles=group_ids,
-                opened=True,
+                opened=group["opened"],
                 called_tile=group_ids[0],
             ))
-        else:
-            concealed_groups.append(group)
         position += size
 
     concealed_positions = [
-        index for index in range(len(tiles_34)) if index not in open_positions
+        index for index in range(len(tiles_34)) if index not in meld_positions
     ]
     if not concealed_positions:
         return None
@@ -166,6 +166,7 @@ def evaluate_hand(groups, is_tsumo, is_riichi, is_ippatsu, seat_wind, round_wind
         is_ippatsu=is_ippatsu,
         is_haitei=is_haitei,
         is_houtei=is_houtei,
+        is_chankan=is_chankan,
         player_wind=seat_wind,
         round_wind=round_wind,
         options=OPTIONS,
@@ -209,11 +210,12 @@ def evaluate_hand(groups, is_tsumo, is_riichi, is_ippatsu, seat_wind, round_wind
 
     open_melds = []
     for group in groups:
-        if not group["opened"]:
+        if not group["opened"] and group["kind"] != "kan":
             continue
         open_melds.append({
             "type": group["kind"],
             "tiles": sorted(group["tiles"]),
+            "opened": group["opened"],
         })
 
     return {
@@ -499,9 +501,57 @@ def build_ryuuiisou():
     return groups_from_melds([[tile] * 3 for tile in triplets], [pair, pair])
 
 
+def build_kan_hand(open_kan=False):
+    """槓を含む牌姿を1つ作る。"""
+    groups = build_random_structure()
+    if groups is None:
+        return None
+    counts = Counter()
+    for group in groups:
+        counts.update(group["tiles"])
+    candidates = [
+        index for index, group in enumerate(groups[:4])
+        if group["kind"] == "triplet" and counts[group["tiles"][0]] == 3
+    ]
+    if not candidates:
+        return None
+    index = random.choice(candidates)
+    tile = groups[index]["tiles"][0]
+    groups[index] = {
+        "kind": "kan",
+        "tiles": [tile] * 4,
+        "opened": open_kan,
+    }
+    return groups
+
+
+def build_multi_kan_hand(kan_count):
+    groups = build_random_structure()
+    if groups is None:
+        return None
+    counts = Counter()
+    for group in groups:
+        counts.update(group["tiles"])
+    candidates = [
+        index for index, group in enumerate(groups[:4])
+        if group["kind"] == "triplet" and counts[group["tiles"][0]] == 3
+    ]
+    if len(candidates) < kan_count:
+        return None
+    for index in random.sample(candidates, kan_count):
+        tile = groups[index]["tiles"][0]
+        groups[index] = {
+            "kind": "kan",
+            "tiles": [tile] * 4,
+            "opened": random.random() < 0.55,
+        }
+    return groups
+
+
 def add_targeted_hand(hands, groups, required_yaku, allow_open=False,
                       force_tsumo=None, force_riichi=False,
-                      forced_win_tile=None, is_haitei=False, is_houtei=False):
+                      forced_win_tile=None, is_haitei=False, is_houtei=False,
+                      is_chankan=False):
     if groups is None:
         return False
 
@@ -520,6 +570,8 @@ def add_targeted_hand(hands, groups, required_yaku, allow_open=False,
     is_tsumo = force_tsumo if force_tsumo is not None else random.random() < 0.48
     is_riichi = force_riichi or (not is_open and random.random() < 0.34)
     is_ippatsu = is_riichi and random.random() < 0.18
+    is_haitei = is_haitei or (is_tsumo and random.random() < 0.08)
+    is_houtei = is_houtei or (not is_tsumo and random.random() < 0.08)
     dora_indicators = [
         random.randrange(34) for _ in range(random.choice([0, 1, 1, 1, 2]))
     ]
@@ -540,6 +592,7 @@ def add_targeted_hand(hands, groups, required_yaku, allow_open=False,
         forced_win_tile=forced_win_tile,
         is_haitei=is_haitei,
         is_houtei=is_houtei,
+        is_chankan=is_chankan,
     )
     if hand is None:
         return False
@@ -573,6 +626,11 @@ def add_targeted_hands(hands):
         (build_ryuuiisou, "Ryuuiisou", 8, {"allow_open": False}),
         (build_random_structure, "Haitei Raoyue", 10, {"force_tsumo": True, "is_haitei": True}),
         (build_random_structure, "Houtei Raoyui", 10, {"force_tsumo": False, "is_houtei": True}),
+        (lambda: build_kan_hand(open_kan=True), None, 60, {"allow_open": False}),
+        (lambda: build_kan_hand(open_kan=False), None, 60, {"allow_open": False}),
+        (lambda: build_multi_kan_hand(3), "San Kantsu", 10, {"allow_open": False}),
+        (lambda: build_multi_kan_hand(4), "Suu Kantsu", 5, {"allow_open": False}),
+        (lambda: build_kan_hand(open_kan=True), "Chankan", 10, {"allow_open": False, "is_chankan": True}),
     ]
 
     for builder, yaku_name, target, kwargs in targets:
@@ -599,6 +657,79 @@ def add_targeted_hands(hands):
         print(f"  {yaku_name}: {added}問")
 
 
+def hand_to_groups(hand):
+    groups = []
+    for meld in hand["melds"]:
+        groups.append({
+            "kind": meld["type"],
+            "tiles": list(meld["tiles"]),
+            "opened": meld.get("opened", True),
+        })
+    groups.append({
+        "kind": "concealed",
+        "tiles": list(hand["concealed"]),
+        "opened": False,
+    })
+    return groups
+
+
+def add_win_pattern_pairs(hands, target=150):
+    """同じ牌姿・条件で、ロンとツモの点数が変わる問題を追加する。"""
+    candidates = []
+    for hand in hands:
+        if hand.get("isHaitei") or hand.get("isHoutei"):
+            continue
+        if any(yaku["name"] == "Chankan" for yaku in hand["yaku"]):
+            continue
+        candidates.append(hand)
+
+    random.shuffle(candidates)
+    added = 0
+    for hand in candidates:
+        if added >= target:
+            break
+        groups = hand_to_groups(hand)
+        toggled = evaluate_hand(
+            groups=groups,
+            is_tsumo=not hand["isTsumo"],
+            is_riichi=hand["isRiichi"],
+            is_ippatsu=hand["isIppatsu"],
+            seat_wind=hand["seatWind"],
+            round_wind=hand["roundWind"],
+            dora_indicators=hand["doraIndicators"],
+            ura_indicators=hand["uraDoraIndicators"],
+            forced_win_tile=hand["winTile"],
+            is_haitei=False,
+            is_houtei=False,
+            is_chankan=False,
+        )
+        if toggled is None:
+            continue
+
+        original_total = expected_total(
+            hand["han"],
+            hand["fu"],
+            is_dealer=hand["seatWind"] == EAST,
+            is_tsumo=hand["isTsumo"],
+        )
+        toggled_total = expected_total(
+            toggled["han"],
+            toggled["fu"],
+            is_dealer=toggled["seatWind"] == EAST,
+            is_tsumo=toggled["isTsumo"],
+        )
+        if original_total == toggled_total:
+            continue
+
+        pair_id = f"pair-{added + 1:03d}"
+        hand["pairId"] = pair_id
+        toggled["pairId"] = pair_id
+        hands.append(toggled)
+        added += 1
+
+    print(f"  ロン/ツモ比較: {added}組")
+
+
 def generate():
     random.seed(SEED)
     hands = []
@@ -611,12 +742,31 @@ def generate():
         if groups is None:
             continue
 
-        # 1〜2面子の鳴きをランダムに入れる。鳴きは槓子にしない。
-        if random.random() < 0.32:
+        # 1〜2面子の鳴きをランダムに入れる。
+        if random.random() < 0.42:
             open_count = random.choice([1, 1, 1, 2])
             open_indices = random.sample(range(4), open_count)
             for index in open_indices:
                 groups[index]["opened"] = True
+
+        # 刻子を槓子に変えた牌姿も出す。暗槓と明槓を混ぜる。
+        if random.random() < 0.36:
+            counts = Counter()
+            for group in groups:
+                counts.update(group["tiles"])
+            kan_candidates = [
+                index for index, group in enumerate(groups[:4])
+                if group["kind"] == "triplet" and counts[group["tiles"][0]] == 3
+            ]
+            if kan_candidates:
+                index = random.choice(kan_candidates)
+                tile = groups[index]["tiles"][0]
+                was_open = groups[index]["opened"]
+                groups[index] = {
+                    "kind": "kan",
+                    "tiles": [tile] * 4,
+                    "opened": was_open or random.random() < 0.45,
+                }
 
         is_open = any(group["opened"] for group in groups)
         is_tsumo = random.random() < 0.48
@@ -672,13 +822,15 @@ def main():
     hands = generate()
     print("追加の役を収録:")
     add_targeted_hands(hands)
+    print("和了パターンを収録:")
+    add_win_pattern_pairs(hands)
 
     unique_hands = []
     seen = set()
     for hand in hands:
         signature = (
             tuple(sorted(hand["concealed"])),
-            tuple((m["type"], tuple(m["tiles"])) for m in hand["melds"]),
+            tuple((m["type"], tuple(m["tiles"]), m.get("opened", True)) for m in hand["melds"]),
             hand["winTile"],
             hand["isTsumo"],
             hand["isRiichi"],
@@ -694,6 +846,16 @@ def main():
         hand["id"] = f"hand-{len(unique_hands) + 1:04d}"
         unique_hands.append(hand)
     hands = unique_hands
+
+    pair_counts = Counter(
+        hand["pairId"] for hand in hands if hand.get("pairId")
+    )
+    hands = [
+        hand for hand in hands
+        if not hand.get("pairId") or pair_counts[hand["pairId"]] == 2
+    ]
+    for index, hand in enumerate(hands, start=1):
+        hand["id"] = f"hand-{index:04d}"
 
     payload = json.dumps(hands, ensure_ascii=False, separators=(",", ":"))
     OUTPUT_PATH.write_text(

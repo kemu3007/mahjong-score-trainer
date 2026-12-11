@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#173f35">
+  <meta name="theme-color" content="#0b3027">
   <meta name="description" content="麻雀牌の牌姿から点数計算を練習できるアプリ。1,000問以上の牌姿、役図鑑、翻・符の早見表つき。">
   <title>点数道場 | 麻雀点数計算トレーナー</title>
   <link rel="icon" href="data:,">
@@ -11,255 +11,196 @@
   <script defer src="./scoring.js"></script>
   <script defer src="./hands.js"></script>
   <script defer src="./yaku-data.js"></script>
+  <script defer src="./tile-renderer.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#practice">練習問題へ移動</a>
+  <a class="skip-link" href="#game-board">牌姿へ移動</a>
 
-  <header class="site-header">
-    <div class="header-inner">
+  <div class="app">
+    <header class="hud">
       <a class="brand" href="./" aria-label="点数道場 ホーム">
-        <span class="brand-mark" aria-hidden="true">中</span>
-        <span>
+        <span class="brand-tile" aria-hidden="true">中</span>
+        <span class="brand-copy">
           <strong>点数道場</strong>
           <small>MAHJONG SCORE TRAINER</small>
         </span>
       </a>
-      <nav class="header-actions" aria-label="学習ツール">
-          <button class="button button-ghost" id="open-yaku" type="button">役を覚える</button>
-          <button class="button button-ghost" id="open-bank" type="button">問題一覧</button>
-          <a class="button button-light" href="#score-table">点数表を見る</a>
-        </nav>
-    </div>
-  </header>
 
-  <main>
-    <section class="hero" aria-labelledby="page-title">
-      <div>
-        <p class="eyebrow">毎日3問で、計算を速く。</p>
-        <h1 id="page-title">点数計算を、<br class="mobile-break">迷わない。</h1>
-        <p class="hero-copy">麻雀牌の牌姿から、役・翻・符を読み、点数を自由入力で回答。<br>役図鑑や早見表も必要なときに開いて、点数計算と役を一緒に覚えましょう。</p>
-      </div>
-      <div class="hero-stamp" aria-label="全534問">
-        <span>問題数</span>
-        <strong id="bank-total">534</strong>
-        <small>問</small>
-      </div>
-    </section>
-
-    <section class="stats" aria-label="学習の記録">
-      <div class="stat">
-        <span>回答数</span>
-        <strong id="stat-attempts">0</strong>
-      </div>
-      <div class="stat">
-        <span>正答率</span>
-        <strong id="stat-accuracy">—</strong>
-      </div>
-      <div class="stat">
-        <span>連続正解</span>
-        <strong id="stat-streak">0</strong>
-      </div>
-      <div class="stat stat-best">
-        <span>最高記録</span>
-        <strong id="stat-best">0</strong>
-      </div>
-      <button class="text-button stats-reset" id="reset-stats" type="button">記録をリセット</button>
-    </section>
-
-    <div class="workspace">
-      <section class="practice-card" id="practice" aria-labelledby="question-heading">
-        <div class="practice-toolbar">
-          <div>
-            <span class="question-number" id="question-number">Q.001</span>
-            <span class="question-total" id="question-total">全534問</span>
-          </div>
-          <div class="filters" aria-label="出題条件">
-            <label>
-              <span class="sr-only">出題範囲</span>
-              <select id="filter-range">
-                <option value="all">すべての翻</option>
-                <option value="normal">1〜4翻</option>
-                <option value="limit">5翻以上</option>
-              </select>
-            </label>
-            <label>
-              <span class="sr-only">親子</span>
-              <select id="filter-player">
-                <option value="all">親・子とも</option>
-                <option value="child">子だけ</option>
-                <option value="parent">親だけ</option>
-              </select>
-            </label>
-            <label>
-              <span class="sr-only">あがり方</span>
-              <select id="filter-method">
-                <option value="all">ロン・ツモとも</option>
-                <option value="ron">ロンだけ</option>
-                <option value="tsumo">ツモだけ</option>
-              </select>
-            </label>
-            <label class="weak-filter">
-              <input id="filter-weak" type="checkbox">
-              <span title="間違えた問題や答えを見た問題を復習します">苦手だけ</span>
-            </label>
-            <label id="yaku-filter-wrap" hidden>
-              <span class="sr-only">役で絞り込み</span>
-              <select id="filter-yaku">
-                <option value="all">すべての役</option>
-              </select>
-            </label>
-          </div>
+      <div class="hud-stats" aria-label="学習の記録">
+        <div class="hud-stat hud-question">
+          <span>問題</span>
+          <strong id="question-number">牌姿 0001</strong>
+          <small id="question-total">全1359問</small>
         </div>
+        <div class="hud-stat">
+          <span>回答</span>
+          <strong id="stat-attempts">0</strong>
+        </div>
+        <div class="hud-stat">
+          <span>正答率</span>
+          <strong id="stat-accuracy">—</strong>
+        </div>
+        <div class="hud-stat hud-streak">
+          <span>連続正解</span>
+          <strong id="stat-streak">0</strong>
+        </div>
+        <div class="hud-stat">
+          <span>最高</span>
+          <strong id="stat-best">0</strong>
+        </div>
+      </div>
 
+      <nav class="hud-actions" aria-label="学習ツール">
+        <button class="hud-button" id="open-yaku" type="button">役図鑑</button>
+        <button class="hud-button" id="open-bank" type="button">問題一覧</button>
+        <button class="hud-button hud-button-accent" id="open-table" type="button">早見表</button>
+      </nav>
+    </header>
+
+    <main class="game-shell" id="practice">
+      <div class="game-toolbar">
         <div class="mode-switch" role="tablist" aria-label="学習モード">
           <button class="mode-tab" type="button" role="tab" data-mode="hand" aria-selected="true">牌姿で点数</button>
           <button class="mode-tab" type="button" role="tab" data-mode="hanfu" aria-selected="false">翻・符で点数</button>
-          <button class="mode-tab" type="button" role="tab" data-mode="yaku" aria-selected="false">役を覚える</button>
         </div>
+        <div class="toolbar-status">
+          <span id="active-filter-summary">すべての問題</span>
+          <button class="filter-button" id="open-filters" type="button">出題条件</button>
+          <button class="text-button" id="reset-stats" type="button">記録をリセット</button>
+        </div>
+      </div>
 
-        <div class="question-body">
-          <div id="hand-question" class="hand-question" hidden>
+      <section class="game-board" id="game-board" aria-label="点数計算ゲーム">
+        <div class="table-line" aria-hidden="true"></div>
+
+        <div class="question-area">
+          <div id="hand-question" class="hand-question">
             <div class="hand-context" id="hand-context"></div>
             <div class="hand-melds" id="hand-melds"></div>
             <div class="hand-tiles" id="hand-tiles" aria-label="手牌"></div>
             <div class="dora-area" id="dora-area"></div>
-            <p class="question-prompt">この牌姿の点数は？</p>
           </div>
 
-          <div id="hanfu-question">
+          <div id="hanfu-question" class="hanfu-question" hidden>
             <div class="condition-badges" aria-label="問題条件">
               <span class="badge badge-player" id="condition-player">子</span>
               <span class="badge badge-method" id="condition-method">ロン</span>
             </div>
             <h2 id="question-heading"><span id="question-han">1翻</span> <span id="question-fu">30符</span></h2>
-            <p class="question-prompt">このあがり、何点？</p>
           </div>
 
-          <div id="yaku-study" class="yaku-study" hidden>
-            <div class="yaku-study-header">
-              <h2 id="yaku-study-title">役を覚える</h2>
-              <p>役の条件と翻数を確認し、牌姿で練習できます。</p>
-              <div class="yaku-study-controls">
-                <label>
-                  <span class="sr-only">役名で検索</span>
-                  <input id="yaku-search" type="search" placeholder="役名で検索">
-                </label>
-                <label>
-                  <span class="sr-only">翻数で絞り込み</span>
-                  <select id="yaku-category">
-                    <option value="all">すべての翻数</option>
-                    <option value="1翻">1翻</option>
-                    <option value="2翻">2翻</option>
-                    <option value="3翻">3翻</option>
-                    <option value="6翻">6翻</option>
-                    <option value="役満">役満</option>
-                    <option value="ボーナス">ドラ・ボーナス</option>
-                  </select>
-                </label>
-              </div>
+          <p class="question-prompt" id="question-prompt">この牌姿の点数は？</p>
+        </div>
+
+        <div class="feedback" id="feedback" role="status" aria-live="polite" hidden>
+          <div class="feedback-heading">
+            <span class="feedback-icon" id="feedback-icon" aria-hidden="true"></span>
+            <div>
+              <strong id="feedback-title"></strong>
+              <p id="feedback-answer"></p>
             </div>
-            <div class="yaku-list" id="yaku-list"></div>
           </div>
-
-          <form id="answer-form" novalidate>
-            <label class="answer-label" for="answer-input">点数を入力</label>
-            <div class="answer-row">
-              <input
-                id="answer-input"
-                name="answer"
-                type="text"
-                inputmode="text"
-                autocomplete="off"
-                autocapitalize="off"
-                spellcheck="false"
-                enterkeyhint="done"
-                placeholder="例：1000"
-                aria-describedby="answer-help"
-                required
-              >
-              <button class="button button-primary" id="check-answer" type="submit">判定する</button>
-            </div>
-            <p class="answer-help" id="answer-help">ロンは「1000」の形式で入力してください。</p>
-            <p class="input-error" id="input-error" role="alert" hidden></p>
-          </form>
-
-          <div class="answer-actions" id="answer-actions">
-            <button class="text-button" id="show-answer" type="button" title="未正解として記録し、答えと解説を表示します">答えを見る</button>
-            <button class="text-button" id="retry-question" type="button" hidden>同じ問題を再挑戦</button>
-            <button class="text-button" id="next-question" type="button">別の問題へ <span aria-hidden="true">→</span></button>
-          </div>
-
-          <div class="feedback" id="feedback" role="status" aria-live="polite" hidden>
-            <div class="feedback-heading">
-              <span class="feedback-icon" id="feedback-icon" aria-hidden="true"></span>
-              <div>
-                <strong id="feedback-title"></strong>
-                <p id="feedback-answer"></p>
-              </div>
-            </div>
-            <div class="yaku-summary" id="yaku-summary" hidden></div>
-            <ol class="calculation" id="calculation"></ol>
-            <p class="order-note" id="order-note" hidden>次回は「子の点数 / 親の点数」の順で入力すると、表記と一致します。</p>
-          </div>
+          <div class="yaku-summary" id="yaku-summary" hidden></div>
+          <ol class="calculation" id="calculation"></ol>
+          <p class="order-note" id="order-note" hidden>次回は「子の点数 / 親の点数」の順で入力すると、表記と一致します。</p>
         </div>
       </section>
 
-      <aside class="hint-card" id="score-table" aria-labelledby="hint-title">
-        <div class="hint-header">
-          <div>
-            <p class="section-kicker">ヒント表</p>
-            <h2 id="hint-title">翻・符の早見表</h2>
+      <section class="answer-dock" aria-label="回答">
+        <form id="answer-form" novalidate>
+          <label class="answer-label" for="answer-input">点数を入力</label>
+          <div class="answer-row">
+            <input
+              id="answer-input"
+              name="answer"
+              type="text"
+              inputmode="text"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              enterkeyhint="done"
+              placeholder="例：1000"
+              aria-describedby="answer-help"
+              required
+            >
+            <button class="judge-button" id="check-answer" type="submit">判定する</button>
           </div>
-          <button class="icon-button" id="toggle-hint" type="button" aria-expanded="false" aria-controls="hint-content" aria-label="早見表を表示">+</button>
-        </div>
+          <p class="answer-help" id="answer-help">ロンは「1000」の形式で入力してください。</p>
+          <p class="input-error" id="input-error" role="alert" hidden></p>
+        </form>
 
-        <div id="hint-content" hidden>
-          <div class="table-tabs" role="tablist" aria-label="点数表の種類">
-            <button class="table-tab" type="button" role="tab" data-table="child-ron" aria-selected="true">子・ロン</button>
-            <button class="table-tab" type="button" role="tab" data-table="parent-ron" aria-selected="false">親・ロン</button>
-            <button class="table-tab" type="button" role="tab" data-table="child-tsumo" aria-selected="false">子・ツモ</button>
-            <button class="table-tab" type="button" role="tab" data-table="parent-tsumo" aria-selected="false">親・ツモ</button>
-          </div>
-          <p class="table-description" id="table-description">子のロンあがり。単位は点です。</p>
-          <div class="table-scroll" tabindex="0" aria-label="点数表。横にスクロールできます。">
-            <table id="score-table-grid">
-              <caption class="sr-only" id="score-table-caption">翻と符ごとの点数表</caption>
-              <thead id="score-table-head"></thead>
-              <tbody id="score-table-body"></tbody>
-            </table>
-          </div>
-          <p class="table-note" id="table-note">表は左右にスクロールできます。子のツモは「子 / 親」の順です。</p>
+        <div class="answer-actions" id="answer-actions">
+          <button class="dock-button" id="show-answer" type="button" title="未正解として記録し、答えと解説を表示します">答えを見る</button>
+          <button class="dock-button" id="retry-question" type="button" hidden>同じ問題を再挑戦</button>
+          <button class="dock-button dock-button-next" id="next-question" type="button">次の問題 <span aria-hidden="true">→</span></button>
         </div>
-      </aside>
-    </div>
+      </section>
+    </main>
+  </div>
 
-    <section class="rules-note" aria-labelledby="rules-title">
+  <dialog class="game-dialog" id="table-dialog" aria-labelledby="hint-title">
+    <div class="dialog-header">
       <div>
-        <p class="section-kicker">ルール</p>
-        <h2 id="rules-title">計算ルール</h2>
+        <p class="section-kicker">ヒント表</p>
+        <h2 id="hint-title">翻・符の早見表</h2>
       </div>
-      <ul>
-        <li>本場・リーチ棒は含みません。</li>
-        <li>数え役満あり、切り上げ満貫なしです。</li>
-        <li>100点未満は切り上げ。4翻40符は満貫になります。</li>
-        <li>牌姿モードは、役・翻・符を牌から読み取って答えます。</li>
-        <li>二倍・三倍などの複合役満にも対応しています。</li>
-        <li>実戦で成立しない翻・符の組み合わせは出題していません。</li>
-      </ul>
-    </section>
-  </main>
+      <button class="icon-button" id="close-table" type="button" aria-label="早見表を閉じる">×</button>
+    </div>
+    <div id="hint-content">
+      <div class="table-tabs" role="tablist" aria-label="点数表の種類">
+        <button class="table-tab" type="button" role="tab" data-table="child-ron" aria-selected="true">子・ロン</button>
+        <button class="table-tab" type="button" role="tab" data-table="parent-ron" aria-selected="false">親・ロン</button>
+        <button class="table-tab" type="button" role="tab" data-table="child-tsumo" aria-selected="false">子・ツモ</button>
+        <button class="table-tab" type="button" role="tab" data-table="parent-tsumo" aria-selected="false">親・ツモ</button>
+      </div>
+      <p class="table-description" id="table-description">子のロンあがり。単位は点です。</p>
+      <div class="table-scroll" tabindex="0" aria-label="点数表。横にスクロールできます。">
+        <table id="score-table-grid">
+          <caption class="sr-only" id="score-table-caption">翻と符ごとの点数表</caption>
+          <thead id="score-table-head"></thead>
+          <tbody id="score-table-body"></tbody>
+        </table>
+      </div>
+      <p class="table-note" id="table-note">表は左右にスクロールできます。子のツモは「子 / 親」の順です。</p>
+    </div>
+  </dialog>
 
-  <footer class="site-footer">
-    <p>点数道場 — 麻雀点数計算トレーナー</p>
-    <p>牌姿モードは実際の役・符から、翻・符モードは成立する組み合わせから出題します。</p>
-  </footer>
+  <dialog class="game-dialog yaku-dialog" id="yaku-dialog" aria-labelledby="yaku-study-title">
+    <div class="dialog-header">
+      <div>
+        <p class="section-kicker">役図鑑</p>
+        <h2 id="yaku-study-title">役を覚える</h2>
+      </div>
+      <button class="icon-button" id="close-yaku" type="button" aria-label="役図鑑を閉じる">×</button>
+    </div>
+    <p class="dialog-description">役の条件と翻数を確認し、牌姿で練習できます。</p>
+    <div class="yaku-study-controls">
+      <label>
+        <span class="sr-only">役名で検索</span>
+        <input id="yaku-search" type="search" placeholder="役名で検索">
+      </label>
+      <label>
+        <span class="sr-only">翻数で絞り込み</span>
+        <select id="yaku-category">
+          <option value="all">すべての翻数</option>
+          <option value="1翻">1翻</option>
+          <option value="2翻">2翻</option>
+          <option value="3翻">3翻</option>
+          <option value="6翻">6翻</option>
+          <option value="役満">役満</option>
+          <option value="ボーナス">ドラ・ボーナス</option>
+        </select>
+      </label>
+    </div>
+    <div class="yaku-list" id="yaku-list"></div>
+  </dialog>
 
-  <dialog class="bank-dialog" id="bank-dialog" aria-labelledby="bank-title">
+  <dialog class="game-dialog bank-dialog" id="bank-dialog" aria-labelledby="bank-title">
     <div class="dialog-header">
       <div>
         <p class="section-kicker">問題集</p>
-        <h2 id="bank-title">問題一覧</h2>
+        <h2 id="bank-title">牌姿一覧</h2>
       </div>
       <button class="icon-button" id="close-bank" type="button" aria-label="問題一覧を閉じる">×</button>
     </div>
@@ -274,6 +215,59 @@
       </div>
     </div>
     <div class="bank-list" id="bank-list"></div>
+  </dialog>
+
+  <dialog class="game-dialog filter-dialog" id="filter-dialog" aria-labelledby="filter-title">
+    <div class="dialog-header">
+      <div>
+        <p class="section-kicker">出題設定</p>
+        <h2 id="filter-title">出題条件</h2>
+      </div>
+      <button class="icon-button" id="close-filters" type="button" aria-label="出題条件を閉じる">×</button>
+    </div>
+    <div class="filter-form">
+      <label>
+        <span>翻数</span>
+        <select id="filter-range">
+          <option value="all">すべての翻</option>
+          <option value="normal">1〜4翻</option>
+          <option value="limit">5翻以上</option>
+        </select>
+      </label>
+      <label>
+        <span>親子</span>
+        <select id="filter-player">
+          <option value="all">親・子とも</option>
+          <option value="child">子だけ</option>
+          <option value="parent">親だけ</option>
+        </select>
+      </label>
+      <label>
+        <span>あがり方</span>
+        <select id="filter-method">
+          <option value="all">ロン・ツモとも</option>
+          <option value="ron">ロンだけ</option>
+          <option value="tsumo">ツモだけ</option>
+        </select>
+      </label>
+      <label id="yaku-filter-wrap">
+        <span>役</span>
+        <select id="filter-yaku">
+          <option value="all">すべての役</option>
+        </select>
+      </label>
+      <label class="weak-filter">
+        <input id="filter-weak" type="checkbox">
+        <span>苦手だけ（間違えた問題・答えを見た問題）</span>
+      </label>
+      <label class="weak-filter" id="pair-filter-wrap">
+        <input id="filter-pairs" type="checkbox">
+        <span>ロン/ツモ比較だけ</span>
+      </label>
+    </div>
+    <div class="dialog-actions">
+      <button class="button button-primary" id="apply-filters" type="button">この条件で始める</button>
+    </div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
