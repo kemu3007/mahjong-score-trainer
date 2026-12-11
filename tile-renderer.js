@@ -2,6 +2,7 @@
   "use strict";
 
   const HONORS = ["東", "南", "西", "北", "白", "發", "中"];
+  const BACK_FILE = "p_bk_1.gif";
   const HONOR_FILES = [
     "p_ji_e_1.gif",
     "p_ji_s_1.gif",
@@ -26,18 +27,18 @@
     return HONORS[tile - 27];
   }
 
-  function create(tile, { small = false, winning = false } = {}) {
+  function create(tile, { small = false, winning = false, faceDown = false } = {}) {
     const element = document.createElement("span");
     element.className = "tile";
     if (small) element.classList.add("tile-small");
     if (winning) element.classList.add("tile-winning");
     element.setAttribute("role", "img");
-    element.setAttribute("aria-label", labelFor(tile));
+    element.setAttribute("aria-label", faceDown ? `${labelFor(tile)}（伏せ牌）` : labelFor(tile));
     element.dataset.tile = String(tile);
 
     const image = document.createElement("img");
     image.className = "tile-image";
-    image.src = `assets/tiles/${fileFor(tile)}`;
+    image.src = `assets/tiles/${faceDown ? BACK_FILE : fileFor(tile)}`;
     image.alt = "";
     image.draggable = false;
     image.decoding = "async";
@@ -48,10 +49,12 @@
   function row(tiles, options = {}) {
     const rowElement = document.createElement("div");
     rowElement.className = "tile-row";
+    const faceDown = new Set(options.faceDownIndexes || []);
     tiles.forEach((tile, index) => {
       rowElement.append(create(tile, {
         small: options.small,
-        winning: index === options.winningIndex
+        winning: index === options.winningIndex,
+        faceDown: faceDown.has(index)
       }));
     });
     return rowElement;

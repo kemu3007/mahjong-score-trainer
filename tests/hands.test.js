@@ -180,3 +180,79 @@ test("役図鑑は主要な役と説明を収録している", () => {
   assert.ok(yakuKeys.has("Kokushi Musou"));
   assert.ok(guide.every((entry) => entry.name && entry.condition));
 });
+
+// 4面子1雀頭に分解できるか（counts は34種類の枚数、needMelds は残りの面子数）
+function canFormMelds(counts, needMelds) {
+  const first = counts.findIndex((count) => count > 0);
+  if (first === -1) return needMelds === 0;
+  if (needMelds === 0) return false;
+
+  if (counts[first] >= 3) {
+    counts[first] -= 3;
+    const ok = canFormMelds(counts, needMelds - 1);
+    counts[first] += 3;
+    if (ok) return true;
+  }
+
+  const isSuit = first < 27;
+  const rank = first % 9;
+  if (isSuit && rank <= 6 && counts[first + 1] > 0 && counts[first + 2] > 0) {
+    counts[first] -= 1;
+    counts[first + 1] -= 1;
+    counts[first + 2] -= 1;
+    const ok = canFormMelds(counts, needMelds - 1);
+    counts[first] += 1;
+    counts[first + 1] += 1;
+    counts[first + 2] += 1;
+    if (ok) return true;
+  }
+  return false;
+}
+
+function isWinningShape(concealed, meldCount) {
+  const counts = Array(34).fill(0);
+  for (const tile of concealed) counts[tile] += 1;
+  const needMelds = 4 - meldCount;
+
+  for (let pair = 0; pair < 34; pair += 1) {
+    if (counts[pair] < 2) continue;
+    counts[pair] -= 2;
+    const ok = canFormMelds(counts, needMelds);
+    counts[pair] += 2;
+    if (ok) return true;
+  }
+
+  if (meldCount === 0) {
+    const pairs = counts.filter((count) => count === 2).length;
+    if (pairs === 7) return true;
+
+    const terminals = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
+    if (
+      terminals.every((tile) => counts[tile] >= 1) &&
+      terminals.reduce((sum, tile) => sum + counts[tile], 0) === 14
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+test("すべての牌姿が和了形になっている（和了牌を含めて4面子1雀頭・七対子・国士無双）", () => {
+  const notWinning = hands.filter(
+    (hand) => !isWinningShape(hand.concealed, hand.melds.length)
+  );
+  assert.equal(
+    notWinning.length,
+    0,
+    `和了形でない牌姿: ${notWinning.map((hand) => hand.id).join(", ")}`
+  );
+});
+
+test("和了形の判定は和了していない牌姿を正しく弾く", () => {
+  // 3萬を4萬に替えると和了形にならない
+  const broken = [3, 3, 4, 4, 5, 13, 13, 14, 15, 16, 19, 20, 21, 3];
+  assert.equal(isWinningShape(broken, 0), false);
+  // 正しい形（4455萬6萬 55筒 678筒 234索 + 3萬）
+  const winning = [3, 3, 4, 4, 5, 13, 13, 14, 15, 16, 19, 20, 21, 2];
+  assert.equal(isWinningShape(winning, 0), true);
+});

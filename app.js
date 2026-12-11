@@ -27,8 +27,10 @@
     closed_terminal_pon: "暗刻（么九牌）",
     open_pon: "明刻（中張牌）",
     open_terminal_pon: "明刻（么九牌）",
-    closed_kan: "暗槓",
-    open_kan: "明槓",
+    closed_kan: "暗槓（中張牌）",
+    closed_terminal_kan: "暗槓（么九牌）",
+    open_kan: "明槓（中張牌）",
+    open_terminal_kan: "明槓（么九牌）",
     tsumo: "ツモ",
     pair_wait: "単騎待ち",
     kanchan: "嵌張待ち",
@@ -361,7 +363,9 @@
       else if (meld.type === "triplet") label.textContent = meld.opened ? "ポン" : "暗刻";
       else if (meld.type === "kan") label.textContent = meld.opened ? "明槓" : "暗槓";
       else label.textContent = "面子";
-      group.append(label, tiles.row(meld.tiles, { small: true }));
+      // 暗槓は両端を伏せて表示する。
+      const faceDownIndexes = meld.type === "kan" && !meld.opened ? [0, 3] : [];
+      group.append(label, tiles.row(meld.tiles, { small: true, faceDownIndexes }));
       return group;
     });
     elements.handMelds.replaceChildren(...melds);
@@ -446,6 +450,7 @@
     elements.yakuSummary.hidden = true;
     elements.orderNote.hidden = true;
     elements.calculation.replaceChildren();
+    document.getElementById("game-board").scrollTop = 0;
 
     renderFilterSummary();
     state.tableKey = `${question.player}-${question.method}`;
@@ -531,6 +536,13 @@
     elements.showAnswer.hidden = true;
     elements.nextQuestion.hidden = true;
     elements.retryQuestion.hidden = !(kind === "wrong" || kind === "revealed");
+
+    // スマホでは盤面が縦に長くなるため、解説まで自動でスクロールする。
+    if (window.matchMedia("(max-width: 820px)").matches) {
+      requestAnimationFrame(() => {
+        elements.feedback.scrollIntoView({ block: "start", behavior: "smooth" });
+      });
+    }
   }
 
   function checkAnswer(event) {
@@ -992,4 +1004,13 @@
   updateModeTabs();
   state.honba = randomHonba();
   renderQuestion(false);
+
+  // オフラインでも起動できるよう Service Worker を登録する。
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {
+        // 登録できない環境でもアプリはそのまま使える。
+      });
+    });
+  }
 })();
