@@ -623,9 +623,8 @@
   }
 
   function renderScoreTable() {
+    // 出題中の翻・符はハイライトしない（答えが分かってしまうため）。
     const [player, method] = state.tableKey.split("-");
-    const current = state.current;
-    const isCurrentTable = current && state.tableKey === `${current.player}-${current.method}`;
 
     const descriptions = {
       "child-ron": "子のロンあがり。単位は点です。",
@@ -640,7 +639,7 @@
       ? player === "child"
         ? "表は左右にスクロールできます。子のツモは「子 / 親」の順です。"
         : "表は左右にスクロールできます。「オール」は全員がその点を支払う表記です。"
-      : "表は左右にスクロールできます。同じ条件の表では、該当する翻・符を色で表示します。";
+      : "表は左右にスクロールできます。";
     elements.tableNote.textContent += " 早見表は0本場の点数です。";
 
     const headerRow = document.createElement("tr");
@@ -653,14 +652,12 @@
       const th = document.createElement("th");
       th.scope = "col";
       th.textContent = `${fu}符`;
-      if (isCurrentTable && current.fu === fu) th.className = "current-column";
       headerRow.append(th);
     }
     elements.tableHead.replaceChildren(headerRow);
 
     const rows = scoring.HAN_VALUES.map((han) => {
       const row = document.createElement("tr");
-      if (isCurrentTable && current.han === han) row.className = "current-row";
 
       const th = document.createElement("th");
       th.scope = "row";
@@ -675,9 +672,6 @@
         if (!valid) {
           cell.className = "invalid-cell";
           cell.setAttribute("aria-label", "実戦では成立しない組み合わせ");
-        } else if (isCurrentTable && current.han === han && current.fu === fu) {
-          cell.className = "current-cell";
-          cell.setAttribute("aria-current", "true");
         }
         row.append(cell);
       }

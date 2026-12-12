@@ -1025,19 +1025,6 @@ select:focus-visible,
   box-shadow: 1px 0 0 #e5e8e1;
 }
 
-#score-table-grid .current-row th,
-#score-table-grid .current-column {
-  background: #fff2d8;
-  color: #805817;
-}
-
-#score-table-grid .current-cell {
-  background: #ffe1ba;
-  color: #8b3725;
-  font-weight: 900;
-  box-shadow: inset 0 0 0 2px #d95a40;
-}
-
 #score-table-grid .invalid-cell {
   color: #adb5ae;
   text-align: center;

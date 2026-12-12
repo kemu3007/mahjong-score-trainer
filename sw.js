@@ -1,6 +1,6 @@
 // 点数道場のオフライン用 Service Worker。
 // アプリのファイルを更新したら CACHE_VERSION を上げる。
-const CACHE_VERSION = "v6";
+const CACHE_VERSION = "v7";
 const CACHE_NAME = `mahjong-score-trainer-${CACHE_VERSION}`;
 
 const TILE_FILES = [
